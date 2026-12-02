@@ -1,0 +1,24 @@
+{
+  "name": "@study-timer/api",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test \"test/*.test.mjs\"",
+    "db:migrate:local": "wrangler d1 migrations apply study-timer --local",
+    "db:migrate:remote": "wrangler d1 migrations apply study-timer --remote"
+  },
+  "dependencies": {
+    "@study-timer/core": "*",
+    "hono": "^4.13.23"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.169.1"
+  }
+}

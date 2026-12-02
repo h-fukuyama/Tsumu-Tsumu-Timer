@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#edf3f0" />
+    <title>設定 | Tsumu Tsumu Timer</title>
+    <link rel="stylesheet" href="assets/theme.css" />
+    <script src="assets/theme.js"></script>
+    <style>
+      /* 画面固有のCSS。色は var(--...) のみ。 */
+
+      /* ---------- 上部のプロフィール ---------- */
+      .profile {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .avatar--lg {
+        width: 72px;
+        height: 72px;
+        font-size: 1.75rem;
+      }
+      .avatar--sm {
+        width: 36px;
+        height: 36px;
+        font-size: 1rem;
+      }
+      /* 画像を選んだとき(文字は隠す) */
+      .avatar.has-img {
+        color: transparent;
+        background-size: cover;
+        background-position: center;
+      }
+
+      /* ---------- グループ ---------- */
+      .group {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .group .section-title {
+        font-weight: 400;
+      }
+      .set > li {
+        padding: 8px 0;
+      }
+
+      /* 行: 左に項目名、右に値や操作 */
+      .row-name {
+        flex: 1;
+        min-width: 0;
+      }
+      .row-note {
+        display: block;
+        font-size: 0.8125rem;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+      .row-val {
+        min-width: 0;
+        color: var(--muted);
+      }
+      .row-val--pin {
+        letter-spacing: 0.2em;
+      }
+      .set .btn--sm {
+        min-width: 64px;
+        padding: 0 14px;
+        font-size: 0.875rem;
+        text-decoration: none;
+      }
+
+      /* スイッチの押せる範囲を44px以上に広げる(見た目は変えない) */
+      .switch::before {
+        content: '';
+        position: absolute;
+        inset: -8px -4px;
+      }
+      .row--switch {
+        cursor: pointer;
+      }
+
+      /* 書き出しの小さなボタン */
+      .pair {
+        display: flex;
+        gap: 8px;
+      }
+
+      /* 展開する行(ホーム画面への追加方法) */
+      .set > li.expand {
+        display: block;
+      }
+      .toggle {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 44px;
+        padding: 0;
+        text-align: left;
+        background: transparent;
+        border: 0;
+        border-radius: var(--r-sm);
+      }
+      .toggle svg {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        stroke: var(--muted);
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        transition: transform var(--t-move) var(--ease);
+      }
+      .toggle[aria-expanded='true'] svg {
+        transform: rotate(90deg);
+      }
+      .collapse {
+        display: grid;
+        grid-template-rows: 0fr;
+        visibility: hidden;
+        transition: grid-template-rows var(--t-move) var(--ease), visibility 0s linear var(--t-move);
+      }
+      .collapse.is-open {
+        grid-template-rows: 1fr;
+        visibility: visible;
+        transition-delay: 0s;
+      }
+      .collapse > div {
+        min-height: 0;
+        overflow: hidden;
+      }
+      .steps {
+        counter-reset: step;
+        list-style: none;
+        margin: 0;
+        padding: 8px 0 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .steps li {
+        counter-increment: step;
+        display: grid;
+        grid-template-columns: 28px 1fr;
+        align-items: baseline;
+        font-size: 0.9375rem;
+        line-height: 1.6;
+      }
+      .steps li::before {
+        content: counter(step);
+        font-family: var(--font-num);
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+      }
+
+      /* ログアウト(行全体がリンク) */
+      .set > li.link {
+        padding: 0;
+      }
+      .row-link {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex: 1;
+        min-height: 56px;
+        color: inherit;
+        text-decoration: none;
+      }
+      .row-link svg {
+        flex: none;
+        width: 20px;
+        height: 20px;
+        stroke: var(--muted);
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .row-link:active .row-name {
+        color: var(--primary);
+      }
+
+      /* アカウントを削除(最下部・小さめ) */
+      .danger-zone {
+        margin-top: auto;
+        padding-top: 12px;
+        display: flex;
+        justify-content: center;
+      }
+      .danger-zone .btn {
+        padding: 0 18px;
+        font-size: 0.875rem;
+      }
+
+      /* シート・ダイアログの中 */
+      .err {
+        min-height: 1.5em;
+        font-size: 0.875rem;
+        line-height: 1.5;
+        color: var(--danger);
+      }
+      .dialog .btn {
+        flex: 1;
+        padding: 0 12px;
+      }
+      .dialog-text {
+        font-size: 0.9375rem;
+        line-height: 1.8;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="poc-stage">
+      <div class="phone">
+        <main class="screen" id="screen">
+          <h1 class="h1">設定</h1>
+
+          <!-- 上部: アバターとニックネーム -->
+          <div class="profile">
+            <div class="avatar avatar--lg" data-self aria-hidden="true">た</div>
+            <p class="h1 ellipsis nick-text">たろう</p>
+          </div>
+
+          <!-- アカウント -->
+          <section class="group" aria-labelledby="g-account">
+            <h2 class="section-title" id="g-account">アカウント</h2>
+            <ul class="list set">
+              <li>
+                <span class="row-name">アイコン</span>
+                <span class="avatar avatar--sm" data-self aria-hidden="true">た</span>
+                <button class="btn btn--ghost btn--sm" id="iconBtn" type="button" aria-label="アイコンを変更">変更</button>
+                <input type="file" id="iconFile" accept="image/*" hidden />
+              </li>
+              <li>
+                <span class="row-name">ニックネーム</span>
+                <span class="row-val ellipsis nick-text">たろう</span>
+                <button class="btn btn--ghost btn--sm" id="nickBtn" type="button" aria-label="ニックネームを変更">変更</button>
+              </li>
+              <li>
+                <span class="row-name">PIN</span>
+                <span class="row-val num row-val--pin" aria-hidden="true">●●●●●●</span>
+                <span class="sr-only">6桁の数字</span>
+                <a class="btn btn--ghost btn--sm" href="12-pin.html" aria-label="PINを変更">変更</a>
+              </li>
+            </ul>
+          </section>
+
+          <!-- 計測 -->
+          <section class="group" aria-labelledby="g-timer">
+            <h2 class="section-title" id="g-timer">計測</h2>
+            <ul class="list set">
+              <li class="row--switch" id="swRow">
+                <span class="row-name">
+                  <span id="swLabel">計測中に画面を消さない</span>
+                  <span class="row-note" id="swNote">iOS 18.4以降</span>
+                </span>
+                <button class="switch" id="sw" type="button" role="switch" aria-checked="false" aria-labelledby="swLabel" aria-describedby="swNote"></button>
+              </li>
+            </ul>
+          </section>
+
+          <!-- データ -->
+          <section class="group" aria-labelledby="g-data">
+            <h2 class="section-title" id="g-data">データ</h2>
+            <ul class="list set">
+              <li>
+                <span class="row-name">書き出し</span>
+                <div class="pair">
+                  <button class="btn btn--ghost btn--sm" type="button" data-export="CSV">CSV</button>
+                  <button class="btn btn--ghost btn--sm" type="button" data-export="JSON">JSON</button>
+                </div>
+              </li>
+            </ul>
+          </section>
+
+          <!-- 使い方 -->
+          <section class="group" aria-labelledby="g-howto">
+            <h2 class="section-title" id="g-howto">使い方</h2>
+            <ul class="list set">
+              <li class="expand">
+                <button class="toggle" id="howBtn" type="button" aria-expanded="false" aria-controls="howPanel">
+                  <span class="row-name">ホーム画面への追加方法</span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+                </button>
+                <div class="collapse" id="howPanel">
+                  <div>
+                    <ol class="steps">
+                      <li>Safariの共有ボタンを押す</li>
+                      <li>「ホーム画面に追加」を選ぶ</li>
+                      <li>追加したアイコンから開く</li>
+                    </ol>
+                  </div>
+                </div>
+              </li>
+            </ul>
+          </section>
+
+          <!-- ログアウト -->
+          <ul class="list set">
+            <li class="link">
+              <a class="row-link" href="06-login.html">
+                <span class="row-name">ログアウト</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M15 8l4 4-4 4M19 12H9" /></svg>
+              </a>
+            </li>
+          </ul>
+
+          <!-- アカウントを削除 -->
+          <div class="danger-zone">
+            <button class="btn btn--danger btn--sm" id="delBtn" type="button">アカウントを削除</button>
+          </div>
+        </main>
+
+        <!-- 下部タブ(計測・記録・みんな・設定) -->
+        <nav class="tabbar" id="tabbar" aria-label="メインメニュー">
+          <a class="tab" href="01-home.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5" /><path d="M12 9v4.2l2.6 1.6M9.5 3h5" /></svg>
+            計測
+          </a>
+          <a class="tab" href="04-records.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7" /></svg>
+            記録
+          </a>
+          <a class="tab" href="05-everyone.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2" /><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6M16 6.2a3 3 0 0 1 0 5.6M17.5 14.6c1.8.5 3 1.9 3.5 4.4" /></svg>
+            みんな
+          </a>
+          <a class="tab is-active" href="11-settings.html" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" /></svg>
+            設定
+          </a>
+        </nav>
+
+        <!-- 暗幕 -->
+        <div class="scrim" id="scrim"></div>
+
+        <!-- ニックネームの変更(シート) -->
+        <form class="sheet" id="nickSheet" role="dialog" aria-modal="true" aria-labelledby="nickTitle" novalidate>
+          <h2 class="h2" id="nickTitle">ニックネームを変更</h2>
+          <div class="stack" style="gap: 6px">
+            <label class="label" for="nickInput">新しいニックネーム</label>
+            <input class="field" id="nickInput" type="text" autocomplete="off" aria-describedby="nickErr" aria-invalid="false" />
+            <p class="err" id="nickErr" role="alert"></p>
+          </div>
+          <button class="btn btn--primary btn--block" id="nickSubmit" type="submit" disabled>変更する</button>
+          <button class="btn btn--ghost btn--block" id="nickCancel" type="button">キャンセル</button>
+        </form>
+
+        <!-- アカウントの削除(ダイアログ) -->
+        <form class="dialog" id="delDialog" role="alertdialog" aria-modal="true" aria-labelledby="delTitle" aria-describedby="delText" novalidate>
+          <h2 class="h2" id="delTitle">アカウントを削除しますか?</h2>
+          <p class="dialog-text" id="delText">すべての記録が復元できなくなります。確認のため、ニックネームを入力してください。</p>
+          <div>
+            <label class="sr-only" for="delInput">ニックネーム</label>
+            <input class="field" id="delInput" type="text" autocomplete="off" placeholder="ニックネーム" />
+          </div>
+          <div class="cluster">
+            <button class="btn btn--ghost" id="delCancel" type="button">やめる</button>
+            <button class="btn btn--danger" id="delSubmit" type="submit" disabled>削除する</button>
+          </div>
+        </form>
+
+        <!-- 通知 -->
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var $ = function (id) {
+          return document.getElementById(id);
+        };
+        var screenEl = $('screen');
+        var tabbar = $('tabbar');
+        var scrim = $('scrim');
+        var toastEl = $('toast');
+        var nickSheet = $('nickSheet');
+        var nickInput = $('nickInput');
+        var nickErr = $('nickErr');
+        var nickSubmit = $('nickSubmit');
+        var delDialog = $('delDialog');
+        var delInput = $('delInput');
+        var delSubmit = $('delSubmit');
+
+        var nick = 'たろう';
+        var TAKEN = ['はなこ', 'けんじ', 'みどり']; // 使われているニックネーム(デモ)
+        var current = null; // 開いているシート/ダイアログ
+        var lastFocus = null;
+        var toastTimer = null;
+        var iconUrl = null;
+
+        // ---------- 通知 ----------
+        function toast(msg) {
+          toastEl.textContent = msg;
+          toastEl.classList.add('is-open');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () {
+            toastEl.classList.remove('is-open');
+          }, 2200);
+        }
+
+        // ---------- シート・ダイアログの開閉(背面は inert) ----------
+        function setBackInert(v) {
+          screenEl.inert = v;
+          tabbar.inert = v;
+        }
+        function openLayer(el, focusEl) {
+          lastFocus = document.activeElement;
+          current = el;
+          setBackInert(true);
+          scrim.classList.add('is-open');
+          el.classList.add('is-open');
+          focusEl.focus({ preventScroll: true });
+        }
+        function closeLayer() {
+          if (!current) return;
+          current.classList.remove('is-open');
+          scrim.classList.remove('is-open');
+          setBackInert(false);
+          current = null;
+          if (lastFocus && document.body.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
+        }
+        scrim.addEventListener('click', closeLayer);
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && current) closeLayer();
+        });
+
+        // ---------- ニックネームの変更 ----------
+        function applyNick() {
+          var texts = document.querySelectorAll('.nick-text');
+          for (var i = 0; i < texts.length; i++) texts[i].textContent = nick;
+          var avs = document.querySelectorAll('[data-self]');
+          for (var j = 0; j < avs.length; j++) avs[j].textContent = nick.charAt(0);
+        }
+        function checkNick() {
+          var v = nickInput.value.trim();
+          var taken = TAKEN.indexOf(v) !== -1;
+          nickErr.textContent = taken ? 'このニックネームは使われています' : '';
+          nickInput.setAttribute('aria-invalid', taken ? 'true' : 'false');
+          nickSubmit.disabled = !v || v === nick || taken;
+        }
+        $('nickBtn').addEventListener('click', function () {
+          nickInput.value = nick;
+          checkNick();
+          openLayer(nickSheet, nickInput);
+          nickInput.select();
+        });
+        nickInput.addEventListener('input', checkNick);
+        $('nickCancel').addEventListener('click', closeLayer);
+        nickSheet.addEventListener('submit', function (e) {
+          e.preventDefault();
+          checkNick();
+          if (nickSubmit.disabled) return;
+          nick = nickInput.value.trim();
+          applyNick();
+          closeLayer();
+          toast('変更しました');
+        });
+
+        // ---------- アイコンの変更(端末の画像を選ぶ) ----------
+        var iconFile = $('iconFile');
+        $('iconBtn').addEventListener('click', function () {
+          iconFile.click();
+        });
+        iconFile.addEventListener('change', function () {
+          var f = iconFile.files && iconFile.files[0];
+          if (!f || f.type.indexOf('image/') !== 0) return;
+          if (iconUrl) URL.revokeObjectURL(iconUrl);
+          iconUrl = URL.createObjectURL(f);
+          var avs = document.querySelectorAll('[data-self]');
+          for (var i = 0; i < avs.length; i++) {
+            avs[i].style.backgroundImage = 'url("' + iconUrl + '")';
+            avs[i].classList.add('has-img');
+          }
+          iconFile.value = '';
+          toast('変更しました');
+        });
+
+        // ---------- 計測中に画面を消さない ----------
+        var sw = $('sw');
+        $('swRow').addEventListener('click', function () {
+          sw.setAttribute('aria-checked', sw.getAttribute('aria-checked') === 'true' ? 'false' : 'true');
+        });
+
+        // ---------- 書き出し ----------
+        var exportBtns = document.querySelectorAll('[data-export]');
+        for (var k = 0; k < exportBtns.length; k++) {
+          exportBtns[k].addEventListener('click', function () {
+            toast('書き出しました');
+          });
+        }
+
+        // ---------- ホーム画面への追加方法(行が展開) ----------
+        var howBtn = $('howBtn');
+        var howPanel = $('howPanel');
+        howBtn.addEventListener('click', function () {
+          var open = howBtn.getAttribute('aria-expanded') === 'true';
+          howBtn.setAttribute('aria-expanded', open ? 'false' : 'true');
+          howPanel.classList.toggle('is-open', !open);
+        });
+
+        // ---------- アカウントの削除 ----------
+        $('delBtn').addEventListener('click', function () {
+          delInput.value = '';
+          delSubmit.disabled = true;
+          openLayer(delDialog, delInput);
+        });
+        delInput.addEventListener('input', function () {
+          delSubmit.disabled = delInput.value.trim() !== nick;
+        });
+        $('delCancel').addEventListener('click', closeLayer);
+        delDialog.addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (delInput.value.trim() !== nick) return;
+          location.href = '06-login.html';
+        });
+      })();
+    </script>
+  </body>
+</html>

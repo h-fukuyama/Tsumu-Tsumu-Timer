@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#171a24" />
+    <title>ダーク3案(古書×古書) | Tsumu Tsumu Timer</title>
+    <link rel="stylesheet" href="assets/theme.css" />
+    <script src="assets/theme.js"></script>
+    <style>
+      body {
+        padding: 40px 24px 64px;
+      }
+      /* この比較ページには、切替パネルを出さない(各画面を、決まった設定で並べるため) */
+      .poc-switcher {
+        display: none !important;
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+      }
+      header {
+        max-width: 680px;
+        margin-bottom: 28px;
+      }
+      header .h1 {
+        font-size: 1.75rem;
+        margin: 8px 0 12px;
+      }
+      header p + p {
+        margin-top: 8px;
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: repeat(4, 242px);
+        gap: 20px 28px;
+        justify-content: center;
+      }
+      @media (max-width: 1100px) {
+        .cols {
+          grid-template-columns: repeat(2, 242px);
+        }
+      }
+      .colhead b {
+        display: block;
+        font-family: var(--font-heading);
+        font-size: 1.0625rem;
+      }
+      .colhead span {
+        display: block;
+        margin-top: 2px;
+        font-size: 0.8125rem;
+        line-height: 1.6;
+        color: var(--muted);
+      }
+      .rowlabel {
+        grid-column: 1 / -1;
+        margin-top: 12px;
+      }
+      /* 390x844 の画面を 0.62倍で表示 */
+      .shot {
+        position: relative;
+        width: 242px;
+        height: 523px;
+        border: 1px solid var(--line-strong);
+        border-radius: 22px;
+        overflow: hidden;
+      }
+      .shot iframe {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 390px;
+        height: 844px;
+        border: 0;
+        transform: scale(0.62);
+        transform-origin: top left;
+      }
+      .links {
+        margin-top: 6px;
+        font-size: 0.8125rem;
+      }
+      .note {
+        margin: 40px auto 0;
+        max-width: 680px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <p class="label">DESIGN POC 2</p>
+        <h1 class="h1">ダーク3案(古書 × 古書)</h1>
+        <p>
+          決まった方向(配色=古書、フォント=古書、ダーク)に対して、「もう少し落として、透明感を上げる」を3通りに表現しました。ホームと計測中だけを並べています。いちばん左は、これまでの現行のダークです。
+        </p>
+        <p class="muted small">
+          各画面は操作できます(タイマー、数字を隠す、メモ)。単独で開くと、画面の右上(幅860px以上)で配色・フォント・パターンを切り替えられます。
+        </p>
+      </header>
+
+      <div class="cols">
+        <div class="colhead">
+          <b>現行</b>
+          <span>比較用。<br />背景は #171A24、面は不透明</span>
+        </div>
+        <div class="colhead">
+          <b>A 深藍</b>
+          <span>平らな深い藍に、半透明の面と細い線だけ。ぼかし・グラデーションなし</span>
+        </div>
+        <div class="colhead">
+          <b>B 薄明</b>
+          <span>上からほのかな光。すりガラス風の面。透明感が最も強い</span>
+        </div>
+        <div class="colhead">
+          <b>C 硝子墨</b>
+          <span>面を塗らず線だけ。生成り色の文字。紙とインクの雰囲気</span>
+        </div>
+
+        <h2 class="label rowlabel">01 計測ホーム</h2>
+        <div class="shot"><iframe src="01-home.html?theme=indigo&font=kosho&mode=dark&v=none" title="現行 ホーム"></iframe></div>
+        <div class="shot"><iframe src="01-home.html?theme=indigo&font=kosho&mode=dark&v=a" title="A ホーム"></iframe></div>
+        <div class="shot"><iframe src="01-home.html?theme=indigo&font=kosho&mode=dark&v=b" title="B ホーム"></iframe></div>
+        <div class="shot"><iframe src="01-home.html?theme=indigo&font=kosho&mode=dark&v=c" title="C ホーム"></iframe></div>
+
+        <h2 class="label rowlabel">02 計測中</h2>
+        <div class="shot"><iframe src="02-timer.html?theme=indigo&font=kosho&mode=dark&v=none&t=15600" title="現行 計測中"></iframe></div>
+        <div class="shot"><iframe src="02-timer.html?theme=indigo&font=kosho&mode=dark&v=a&t=15600" title="A 計測中"></iframe></div>
+        <div class="shot"><iframe src="02-timer.html?theme=indigo&font=kosho&mode=dark&v=b&t=15600" title="B 計測中"></iframe></div>
+        <div class="shot"><iframe src="02-timer.html?theme=indigo&font=kosho&mode=dark&v=c&t=15600" title="C 計測中"></iframe></div>
+
+        <h2 class="label rowlabel">単独で開く(右上でパターン切替・実機のスマホ幅で確認しやすい)</h2>
+        <div class="links"><a href="01-home.html?v=none">現行 ホーム</a> / <a href="02-timer.html?v=none&t=15600">計測中</a></div>
+        <div class="links"><a href="01-home.html?v=a">A ホーム</a> / <a href="02-timer.html?v=a&t=15600">計測中</a> / <a href="02-timer.html?v=a&state=paused&t=3725">中断中</a></div>
+        <div class="links"><a href="01-home.html?v=b">B ホーム</a> / <a href="02-timer.html?v=b&t=15600">計測中</a> / <a href="02-timer.html?v=b&state=paused&t=3725">中断中</a></div>
+        <div class="links"><a href="01-home.html?v=c">C ホーム</a> / <a href="02-timer.html?v=c&t=15600">計測中</a> / <a href="02-timer.html?v=c&state=paused&t=3725">中断中</a></div>
+      </div>
+
+      <p class="note muted small">
+        フォントは Google Fonts を読み込みます(通信できない場合は、端末の標準の明朝体で表示されます)。
+        B案の「すりガラス」は、背面に動く要素が少ないため、ぼかしの効果は控えめです。
+      </p>
+    </div>
+  </body>
+</html>

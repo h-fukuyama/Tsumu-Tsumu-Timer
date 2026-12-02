@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#edf3f0" />
+    <title>今回はここまで・タスクの完了 | Tsumu Tsumu Timer</title>
+    <link rel="stylesheet" href="assets/theme.css" />
+    <script src="assets/theme.js"></script>
+    <style>
+      /* 画面固有のCSS。色は var(--...) のみ。 */
+      .screen {
+        overflow-x: hidden;
+      }
+      .step {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        flex: 1;
+      }
+      .step[hidden] {
+        display: none;
+      }
+      .step h1:focus {
+        outline: none;
+      }
+
+      /* ステップの切替: 240msのやわらかいスライド+フェード(reduced-motionは共通CSSで無効) */
+      .step.in-fwd {
+        animation: step-in-fwd var(--t-move) var(--ease) both;
+      }
+      .step.in-back {
+        animation: step-in-back var(--t-move) var(--ease) both;
+      }
+      @keyframes step-in-fwd {
+        from {
+          opacity: 0;
+          transform: translateX(22px);
+        }
+      }
+      @keyframes step-in-back {
+        from {
+          opacity: 0;
+          transform: translateX(-22px);
+        }
+      }
+
+      /* 上部の行(戻る と ステップ位置) */
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 44px;
+        margin-top: -8px;
+      }
+      .back {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 44px;
+        padding: 0 12px 0 0;
+        margin-left: -4px;
+        font-size: 0.9375rem;
+        color: var(--muted);
+        text-decoration: none;
+        background: none;
+        border: 0;
+      }
+      .back svg,
+      .note svg {
+        width: 20px;
+        height: 20px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .stepno {
+        font-size: 0.8125rem;
+        color: var(--muted);
+      }
+
+      /* 見出しまわり */
+      .head {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      /* 数字の対 */
+      .pair {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr;
+        gap: 16px;
+      }
+      .pair .big {
+        font-size: 2rem;
+        line-height: 1.2;
+        display: block;
+        margin-top: 2px;
+      }
+      .pair .big small {
+        font-size: 1rem;
+        margin-left: 2px;
+        color: var(--muted);
+      }
+      .card .foot {
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px dotted var(--line-strong);
+      }
+
+      /* 行(ラベルと値) */
+      .rows > li {
+        padding: 12px 0;
+      }
+      .rows > li > span:last-child {
+        text-align: right;
+      }
+      .rows .val {
+        font-size: 1.125rem;
+      }
+      .rows .val.lg {
+        font-size: 1.75rem;
+        line-height: 1.2;
+      }
+      .rows small.sub {
+        display: block;
+        font-size: 0.75rem;
+        color: var(--muted);
+        text-align: right;
+      }
+
+      /* 時間の調整部品(−5分 / +5分 とスライダー) */
+      .adjuster {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .adj-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .adj-value {
+        font-size: 2.25rem;
+        line-height: 1.2;
+        text-align: center;
+      }
+      .adj-diff {
+        min-height: 1.5em;
+        font-size: 0.75rem;
+        color: var(--muted);
+        text-align: center;
+      }
+      .adj-row .btn--sm {
+        min-width: 76px;
+      }
+      .adjuster input[type='range'] {
+        width: 100%;
+        height: 32px;
+        margin: 0;
+        accent-color: var(--primary);
+      }
+      .adj-scale {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+      .note {
+        font-size: 0.8125rem;
+        color: var(--muted);
+      }
+
+      /* ボタン群 */
+      .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      a.btn {
+        text-decoration: none;
+      }
+
+      /* 確定後・保留後 */
+      .done-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 12px;
+      }
+      .done-head .stamp {
+        flex: none;
+        font-size: 1.125rem;
+      }
+      .spacer {
+        flex: 1;
+        min-height: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="poc-stage">
+      <div class="phone">
+        <main class="screen" id="screen">
+          <!-- ===== ステップ1: S06 セッションの終了 ===== -->
+          <section class="step" id="step-1" aria-labelledby="t1">
+            <div class="topbar">
+              <a class="back" href="02-timer.html">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
+                計測へ
+              </a>
+              <span class="stepno num" aria-label="ステップ 1、全2">1 / 2</span>
+            </div>
+
+            <div class="head">
+              <h1 class="h1" id="t1" tabindex="-1">今回はここまで</h1>
+              <p class="small muted"><span data-bind="cat">読書</span> / <span data-bind="title">坊っちゃん</span> ・ <span data-bind="no">2</span>回目</p>
+            </div>
+
+            <div class="card">
+              <div class="pair">
+                <div>
+                  <span class="label">今回の時間</span>
+                  <span class="num big">2:00:00</span>
+                </div>
+                <div>
+                  <span class="label">中断</span>
+                  <span class="num big">1<small>回</small></span>
+                </div>
+              </div>
+              <p class="small muted foot">中断中の時間は含みません</p>
+            </div>
+
+            <div class="stack">
+              <div class="section-title">記録する時間(短くできます)</div>
+              <div class="adjuster" data-adj="s1">
+                <div class="adj-row">
+                  <button type="button" class="btn btn--sm" data-dec aria-label="5分短くする">−5分</button>
+                  <output class="adj-value num" aria-live="polite">2:00:00</output>
+                  <button type="button" class="btn btn--sm" data-inc aria-label="5分長くする(元の時間まで)">+5分</button>
+                </div>
+                <div class="adj-diff num"></div>
+                <input type="range" aria-label="記録する時間" min="60" max="7200" step="60" value="7200" />
+                <div class="adj-scale num"><span class="adj-min">0:01:00</span><span class="adj-max">2:00:00</span></div>
+                <p class="note">元の時間より長くはできません</p>
+              </div>
+            </div>
+
+            <div class="stack">
+              <div class="section-title">このタスクをどうしますか?</div>
+              <div class="actions">
+                <button type="button" class="btn btn--primary btn--block" data-go="2">完了にする</button>
+                <button type="button" class="btn btn--ghost btn--block" data-go="hold">途中のままにする</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===== ステップ2: S07 タスクの完了 ===== -->
+          <section class="step" id="step-2" aria-labelledby="t2" hidden>
+            <div class="topbar">
+              <button type="button" class="back" data-go="1" data-back>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
+                戻る
+              </button>
+              <span class="stepno num" aria-label="ステップ 2、全2">2 / 2</span>
+            </div>
+
+            <div class="head">
+              <h1 class="h1" id="t2" tabindex="-1">タスクの完了</h1>
+              <p class="small muted"><span data-bind="cat">読書</span> / <span data-bind="title">坊っちゃん</span></p>
+            </div>
+
+            <div class="card">
+              <ul class="list rows">
+                <li>
+                  <span class="grow muted">回数</span>
+                  <span class="num val"><span data-bind="no">2</span>回</span>
+                </li>
+                <li>
+                  <span class="grow muted">合計時間</span>
+                  <span>
+                    <span class="num val lg" id="s2-total">3:30:00</span>
+                    <small class="sub num" id="s2-formula">前回 1:30:00 + 今回 2:00:00</small>
+                  </span>
+                </li>
+                <li>
+                  <span class="grow muted">中断</span>
+                  <span class="num val">2回</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="stack">
+              <div class="section-title">記録する合計時間(短くできます)</div>
+              <div class="adjuster" data-adj="s2">
+                <div class="adj-row">
+                  <button type="button" class="btn btn--sm" data-dec aria-label="5分短くする">−5分</button>
+                  <output class="adj-value num" aria-live="polite">3:30:00</output>
+                  <button type="button" class="btn btn--sm" data-inc aria-label="5分長くする(元の合計まで)">+5分</button>
+                </div>
+                <div class="adj-diff num"></div>
+                <input type="range" aria-label="記録する合計時間" min="60" max="12600" step="60" value="12600" />
+                <div class="adj-scale num"><span class="adj-min">0:01:00</span><span class="adj-max">3:30:00</span></div>
+                <p class="note">元の合計より長くはできません</p>
+              </div>
+            </div>
+
+            <div class="spacer"></div>
+
+            <div class="stack">
+              <button type="button" class="btn btn--primary btn--block" data-go="3">完了を確定する</button>
+              <p class="note center">完了すると、続きは始められません</p>
+            </div>
+          </section>
+
+          <!-- ===== ステップ3: 確定後 ===== -->
+          <section class="step" id="step-3" aria-labelledby="t3" hidden>
+            <div class="done-head">
+              <div class="head">
+                <h1 class="h1" id="t3" tabindex="-1">記録しました</h1>
+                <p class="small muted"><span data-bind="cat">読書</span> / <span data-bind="title">坊っちゃん</span></p>
+              </div>
+              <span class="stamp">完了</span>
+            </div>
+
+            <div class="card">
+              <ul class="list rows">
+                <li>
+                  <span class="grow muted">回数</span>
+                  <span class="num val"><span data-bind="no">2</span>回</span>
+                </li>
+                <li>
+                  <span class="grow muted">合計時間</span>
+                  <span>
+                    <span class="num val lg" id="s3-total">3:30:00</span>
+                    <small class="sub num" id="s3-diff" hidden></small>
+                  </span>
+                </li>
+                <li>
+                  <span class="grow muted">中断</span>
+                  <span class="num val">2回</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="spacer"></div>
+            <a class="btn btn--primary btn--block" href="01-home.html">ホームへ</a>
+          </section>
+
+          <!-- ===== 保留を選んだとき ===== -->
+          <section class="step" id="step-hold" aria-labelledby="t4" hidden>
+            <div class="head" style="margin-top: 12px">
+              <h1 class="h1" id="t4" tabindex="-1">保存しました</h1>
+              <p class="small muted"><span data-bind="cat">読書</span> / <span data-bind="title">坊っちゃん</span> ・ <span data-bind="no">2</span>回目</p>
+            </div>
+
+            <div class="card">
+              <ul class="list rows">
+                <li>
+                  <span class="grow muted">今回の記録</span>
+                  <span class="num val lg" id="hold-time">2:00:00</span>
+                </li>
+                <li>
+                  <span class="grow muted">タスク</span>
+                  <span class="val">途中</span>
+                </li>
+              </ul>
+            </div>
+            <p class="small muted">続きは、ホームの「再開」から、次の回として始められます。</p>
+
+            <div class="spacer"></div>
+            <a class="btn btn--ghost btn--block" href="01-home.html">ホームへ</a>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var PREV = 5400; /* 前回のセッション 1:30:00 */
+        var MIN = 60; /* 記録できる最小(1分) */
+        var STEP = 300; /* −5分 / +5分 */
+
+        var state = {
+          s1: { val: 7200, max: 7200 }, /* 今回のセッション 2:00:00 */
+          s2: { val: PREV + 7200, max: PREV + 7200 } /* 合計 3:30:00 */
+        };
+
+        function pad(n) {
+          return n < 10 ? '0' + n : '' + n;
+        }
+        function fmt(sec) {
+          var h = Math.floor(sec / 3600);
+          var m = Math.floor((sec % 3600) / 60);
+          var s = sec % 60;
+          return h + ':' + pad(m) + ':' + pad(s);
+        }
+
+        /* 調整部品を作る */
+        var adjusters = {};
+        Array.prototype.forEach.call(document.querySelectorAll('[data-adj]'), function (root) {
+          var key = root.getAttribute('data-adj');
+          var a = {
+            root: root,
+            value: root.querySelector('.adj-value'),
+            diff: root.querySelector('.adj-diff'),
+            dec: root.querySelector('[data-dec]'),
+            inc: root.querySelector('[data-inc]'),
+            range: root.querySelector('input[type=range]'),
+            min: root.querySelector('.adj-min'),
+            max: root.querySelector('.adj-max')
+          };
+          adjusters[key] = a;
+
+          a.dec.addEventListener('click', function () {
+            setVal(key, state[key].val - STEP);
+          });
+          a.inc.addEventListener('click', function () {
+            setVal(key, state[key].val + STEP);
+          });
+          a.range.addEventListener('input', function () {
+            setVal(key, parseInt(a.range.value, 10));
+          });
+        });
+
+        function clamp(v, max) {
+          return Math.max(MIN, Math.min(max, v));
+        }
+
+        function setVal(key, v) {
+          state[key].val = clamp(v, state[key].max);
+          if (key === 's1') syncTotal();
+          render();
+        }
+
+        /* ステップ1の値が変わったら、合計の上限を追従させる */
+        function syncTotal() {
+          var oldMax = state.s2.max;
+          var newMax = PREV + state.s1.val;
+          state.s2.max = newMax;
+          /* まだ手を付けていない(上限のまま)なら追従、短くしていても上限を超えないように */
+          if (state.s2.val >= oldMax || state.s2.val > newMax) state.s2.val = newMax;
+        }
+
+        function render() {
+          ['s1', 's2'].forEach(function (key) {
+            var a = adjusters[key];
+            var st = state[key];
+            a.value.textContent = fmt(st.val);
+            a.range.min = MIN;
+            a.range.max = st.max;
+            a.range.value = st.val;
+            a.min.textContent = fmt(MIN);
+            a.max.textContent = fmt(st.max);
+            a.dec.disabled = st.val <= MIN;
+            a.inc.disabled = st.val >= st.max;
+            a.diff.textContent = st.val < st.max ? '元の時間から ' + fmt(st.max - st.val) + ' 短くしています' : '元の時間のまま';
+          });
+          document.getElementById('s2-total').textContent = fmt(state.s2.max);
+          document.getElementById('s2-formula').textContent = '前回 ' + fmt(PREV) + ' + 今回 ' + fmt(state.s1.val);
+          document.getElementById('s3-total').textContent = fmt(state.s2.val);
+          var d = document.getElementById('s3-diff');
+          if (state.s2.val < state.s2.max) {
+            d.hidden = false;
+            d.textContent = '計測 ' + fmt(state.s2.max) + ' から短縮';
+          } else {
+            d.hidden = true;
+          }
+          document.getElementById('hold-time').textContent = fmt(state.s1.val);
+        }
+
+        /* ステップの切替 */
+        var panels = {
+          '1': document.getElementById('step-1'),
+          '2': document.getElementById('step-2'),
+          '3': document.getElementById('step-3'),
+          hold: document.getElementById('step-hold')
+        };
+        var screen = document.getElementById('screen');
+
+        function show(name, dir) {
+          if (!panels[name]) name = '1';
+          Object.keys(panels).forEach(function (k) {
+            var p = panels[k];
+            p.hidden = k !== name;
+            p.classList.remove('in-fwd', 'in-back');
+          });
+          render();
+          var cur = panels[name];
+          if (dir) {
+            void cur.offsetWidth; /* アニメーションを再始動 */
+            cur.classList.add(dir === 'back' ? 'in-back' : 'in-fwd');
+          }
+          screen.scrollTop = 0;
+          var h = cur.querySelector('h1');
+          if (h && dir) h.focus({ preventScroll: true });
+        }
+
+        Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (btn) {
+          btn.addEventListener('click', function () {
+            show(btn.getAttribute('data-go'), btn.hasAttribute('data-back') ? 'back' : 'fwd');
+          });
+        });
+
+        /* ?cat=勉強&title=英語&n=4 で、タスク名と回数を差し替える(時間はデモの値のまま) */
+        try {
+          var q = new URLSearchParams(location.search);
+          var bind = { cat: (q.get('cat') || '').slice(0, 12), title: (q.get('title') || '').slice(0, 50), no: q.get('n') || '' };
+          Object.keys(bind).forEach(function (k) {
+            if (!bind[k]) return;
+            Array.prototype.forEach.call(document.querySelectorAll('[data-bind="' + k + '"]'), function (n) {
+              n.textContent = bind[k];
+            });
+          });
+        } catch (e) {}
+
+        /* ?step=2 / ?step=3 / ?step=hold でその場面から始める */
+        var start = '1';
+        try {
+          start = new URLSearchParams(location.search).get('step') || '1';
+        } catch (e) {}
+        show(start, null);
+      })();
+    </script>
+  </body>
+</html>

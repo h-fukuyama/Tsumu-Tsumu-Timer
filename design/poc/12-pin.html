@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#edf3f0" />
+    <title>PINの変更 | Tsumu Tsumu Timer</title>
+    <link rel="stylesheet" href="assets/theme.css" />
+    <script src="assets/theme.js"></script>
+    <style>
+      /* 画面固有のCSS。色は var(--...) のみ。 */
+
+      .view {
+        display: none;
+        flex: 1 0 auto;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .view.is-active {
+        display: flex;
+      }
+      .enter {
+        animation: enter var(--t-move) var(--ease) backwards;
+      }
+      @keyframes enter {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+      }
+      [tabindex='-1']:focus {
+        outline: none;
+      }
+
+      /* ---------- 上部(戻る / ステップの位置) ---------- */
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 44px;
+      }
+      .top .count {
+        margin-left: auto;
+        font-size: 0.8125rem;
+        color: var(--muted);
+      }
+      .back {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        min-height: 44px;
+        min-width: 60px;
+        font-size: 0.9375rem;
+        color: var(--muted);
+      }
+      .back svg {
+        width: 20px;
+        height: 20px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .back[hidden] {
+        display: none;
+      }
+
+      .step-title {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .step-title .h2 {
+        margin-top: 8px;
+      }
+
+      /* ---------- 静かなメッセージ ---------- */
+      .msg {
+        min-height: 2.8em;
+        font-size: 0.875rem;
+        line-height: 1.6;
+        text-align: center;
+        color: var(--danger);
+      }
+
+      /* ---------- PIN入力(下寄せ) ---------- */
+      .pin-area {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: auto;
+      }
+      .pin-area.is-locked .pin-dots {
+        opacity: 0.5;
+      }
+      .keypad button {
+        height: 56px;
+        padding: 0;
+        display: grid;
+        place-items: center;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+        user-select: none;
+      }
+      .keypad button svg {
+        width: 26px;
+        height: 26px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .keypad button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .keypad button:disabled:active {
+        background: var(--card);
+        transform: none;
+      }
+      @media (max-height: 700px) {
+        .keypad button {
+          height: 50px;
+        }
+      }
+
+      /* ---------- 完了 ---------- */
+      .done {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        text-align: center;
+      }
+      .done-ring {
+        width: 64px;
+        height: 64px;
+        color: var(--primary);
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.4;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .done-foot {
+        margin-top: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="poc-stage">
+      <div class="phone">
+        <main class="screen">
+          <!-- 入力(3ステップ) -->
+          <div class="view is-active" id="entry">
+            <div class="top">
+              <a class="back" id="backLink" href="11-settings.html">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6" /></svg>
+                戻る
+              </a>
+              <span class="count num" id="count">1 / 3</span>
+            </div>
+
+            <header class="step-title">
+              <h1 class="h1">PINの変更</h1>
+              <p class="small muted" id="forcedNote" hidden>仮のPINでログインしました。ご自身のPINに変更してください。</p>
+              <h2 class="h2" id="stepTitle" tabindex="-1">現在のPIN</h2>
+            </header>
+
+            <div class="pin-area" id="pinArea">
+              <div class="pin-dots" data-dots role="img" aria-label="6桁中0桁を入力済み"></div>
+              <p class="msg" id="msg" role="status" aria-live="polite"></p>
+              <div class="keypad" data-keypad role="group" aria-label="数字キー"></div>
+            </div>
+          </div>
+
+          <!-- 完了 -->
+          <div class="view" id="doneView">
+            <div class="done">
+              <svg class="done-ring" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M7.5 12.5l3 3 6-6.5" />
+              </svg>
+              <h2 class="h2" id="doneTitle" tabindex="-1">変更しました</h2>
+              <p class="small muted">ほかの端末のログインは解除されます</p>
+            </div>
+            <div class="done-foot">
+              <a class="btn btn--primary btn--block" id="doneLink" href="11-settings.html">設定へ</a>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        var PIN_LEN = 6;
+        var DEMO_PIN = '123456'; /* デモ: 現在のPINの正解 */
+        var MAX_FAILS = 5;
+
+        var params = new URLSearchParams(location.search);
+        var forced = params.get('forced') === '1';
+        var DEST = forced ? '01-home.html' : '11-settings.html';
+
+        var screenEl = document.querySelector('.screen');
+        function $(id) {
+          return document.getElementById(id);
+        }
+        var entryEl = $('entry');
+        var doneEl = $('doneView');
+        var msgEl = $('msg');
+        var titleEl = $('stepTitle');
+        var countEl = $('count');
+        var pinArea = $('pinArea');
+
+        function setMsg(text) {
+          msgEl.textContent = text;
+        }
+        /* やわらかい出現(240ms)。共通CSSの reduced-motion で止まる */
+        function enter(el) {
+          el.classList.remove('enter');
+          void el.offsetWidth;
+          el.classList.add('enter');
+        }
+
+        /* ---------- PIN入力(点 + 数字キー) ---------- */
+        function createPad(root, opts) {
+          var dotsEl = root.querySelector('[data-dots]');
+          var keypadEl = root.querySelector('[data-keypad]');
+          var value = '';
+          var disabled = false;
+          var busy = false;
+          var timer = null;
+          var dots = [];
+          var i;
+
+          for (i = 0; i < PIN_LEN; i++) {
+            var dot = document.createElement('i');
+            dotsEl.appendChild(dot);
+            dots.push(dot);
+          }
+
+          var BACK_SVG =
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H9L3 12Z" /><path d="M12.5 9.5l5 5M17.5 9.5l-5 5" /></svg>';
+          var html = '';
+          for (i = 1; i <= 9; i++) {
+            html += '<button type="button" data-key="' + i + '"><span class="num">' + i + '</span></button>';
+          }
+          html +=
+            '<span aria-hidden="true"></span>' +
+            '<button type="button" data-key="0"><span class="num">0</span></button>' +
+            '<button type="button" data-key="del" aria-label="1つ戻す">' + BACK_SVG + '</button>';
+          keypadEl.innerHTML = html;
+
+          function render() {
+            for (var k = 0; k < PIN_LEN; k++) {
+              dots[k].classList.toggle('on', k < value.length);
+            }
+            dotsEl.setAttribute('aria-label', PIN_LEN + '桁中' + value.length + '桁を入力済み');
+          }
+
+          function press(key) {
+            if (disabled || busy || value.length >= PIN_LEN) return;
+            if (opts.onInput) opts.onInput();
+            value += key;
+            render();
+            if (value.length === PIN_LEN) {
+              busy = true;
+              /* 最後の点が塗られてから処理する */
+              setTimeout(function () {
+                opts.onComplete(value);
+              }, 180);
+            }
+          }
+          function del() {
+            if (disabled || busy || value.length === 0) return;
+            if (opts.onInput) opts.onInput();
+            value = value.slice(0, -1);
+            render();
+          }
+          /* delay ミリ秒後に空にして、入力を受け付けなおす */
+          function clear(delay) {
+            clearTimeout(timer);
+            function run() {
+              value = '';
+              busy = false;
+              render();
+            }
+            if (delay) {
+              timer = setTimeout(run, delay);
+            } else {
+              run();
+            }
+          }
+          function setDisabled(flag) {
+            disabled = flag;
+            var btns = keypadEl.querySelectorAll('button');
+            for (var b = 0; b < btns.length; b++) btns[b].disabled = flag;
+          }
+
+          keypadEl.addEventListener('click', function (e) {
+            var btn = e.target.closest('button');
+            if (!btn || !keypadEl.contains(btn)) return;
+            if (btn.getAttribute('data-key') === 'del') del();
+            else press(btn.getAttribute('data-key'));
+          });
+
+          render();
+          return { press: press, del: del, clear: clear, setDisabled: setDisabled };
+        }
+
+        /* ---------- 状態 ---------- */
+        var STEPS = ['現在のPIN', '新しいPIN', 'もう一度入力'];
+        var step = 1;
+        var currentPin = '';
+        var newPin = '';
+        var fails = 0;
+        var locked = false;
+
+        function goStep(n, focus) {
+          step = n;
+          titleEl.textContent = STEPS[n - 1];
+          countEl.textContent = n + ' / 3';
+          setMsg('');
+          pad.clear();
+          enter(titleEl);
+          if (focus) titleEl.focus({ preventScroll: true });
+        }
+
+        function lock() {
+          locked = true;
+          setMsg('何度も失敗したため、15分後にもう一度お試しください');
+          pad.setDisabled(true);
+          pad.clear(500);
+          pinArea.classList.add('is-locked');
+        }
+
+        function finish() {
+          entryEl.classList.remove('is-active');
+          doneEl.classList.add('is-active');
+          enter(doneEl);
+          screenEl.scrollTop = 0;
+          $('doneTitle').focus({ preventScroll: true });
+        }
+
+        var pad = createPad(pinArea, {
+          onInput: function () {
+            if (!locked) setMsg('');
+          },
+          onComplete: function (pin) {
+            if (step === 1) {
+              if (pin !== DEMO_PIN) {
+                fails += 1;
+                if (fails >= MAX_FAILS) {
+                  lock();
+                } else {
+                  setMsg('PINが違います');
+                  pad.clear(500);
+                }
+                return;
+              }
+              fails = 0;
+              currentPin = pin;
+              goStep(2, true);
+            } else if (step === 2) {
+              if (pin === currentPin) {
+                setMsg('現在と違うPINにしてください');
+                pad.clear(500);
+                return;
+              }
+              newPin = pin;
+              goStep(3, true);
+            } else {
+              if (pin !== newPin) {
+                goStep(2, true);
+                setMsg('一致しません');
+                return;
+              }
+              finish();
+            }
+          }
+        });
+
+        /* ---------- 物理キーボード(PCで試すとき用) ---------- */
+        document.addEventListener('keydown', function (e) {
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+          if (!entryEl.classList.contains('is-active')) return;
+          if (/^[0-9]$/.test(e.key)) {
+            pad.press(e.key);
+          } else if (e.key === 'Backspace') {
+            pad.del();
+            e.preventDefault();
+          }
+        });
+
+        /* ---------- 強制変更モード ---------- */
+        if (forced) {
+          $('backLink').hidden = true;
+          $('forcedNote').hidden = false;
+        }
+        $('doneLink').setAttribute('href', DEST);
+        $('doneLink').textContent = forced ? 'ホームへ' : '設定へ';
+
+        /* ---------- URLパラメータ(スクリーンショット用) ---------- */
+        var stepParam = params.get('step');
+        if (stepParam === '2' || stepParam === '3' || stepParam === 'done') {
+          currentPin = DEMO_PIN;
+          newPin = '246810';
+          if (stepParam === 'done') {
+            finish();
+          } else {
+            goStep(Number(stepParam), false);
+          }
+        } else if (params.get('locked') === '1') {
+          fails = MAX_FAILS;
+          lock();
+        }
+        /* 初期表示では出現アニメーションを走らせない */
+        Array.prototype.forEach.call(document.querySelectorAll('.enter'), function (el) {
+          el.classList.remove('enter');
+        });
+        if (document.activeElement && document.activeElement !== document.body) {
+          document.activeElement.blur();
+        }
+      })();
+    </script>
+  </body>
+</html>

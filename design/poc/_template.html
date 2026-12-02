@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#edf3f0" />
+    <title>画面名 | Tsumu Tsumu Timer</title>
+    <link rel="stylesheet" href="assets/theme.css" />
+    <script src="assets/theme.js"></script>
+    <style>
+      /* 画面固有のCSSだけをここに書く。色は var(--...) のみ。 */
+    </style>
+  </head>
+  <body>
+    <div class="poc-stage">
+      <div class="phone">
+        <main class="screen">
+          <!-- 画面の中身 -->
+        </main>
+
+        <!-- 下部タブ(計測・記録・みんな・設定)。計測中の画面などでは省略してよい -->
+        <nav class="tabbar" aria-label="メインメニュー">
+          <a class="tab is-active" href="01-home.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5" /><path d="M12 9v4.2l2.6 1.6M9.5 3h5" /></svg>
+            計測
+          </a>
+          <a class="tab" href="04-records.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7" /></svg>
+            記録
+          </a>
+          <a class="tab" href="05-everyone.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2" /><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6M16 6.2a3 3 0 0 1 0 5.6M17.5 14.6c1.8.5 3 1.9 3.5 4.4" /></svg>
+            みんな
+          </a>
+          <a class="tab" href="11-settings.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" /></svg>
+            設定
+          </a>
+        </nav>
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,2 @@
+# このファイルを .dev.vars にコピーして使う(.dev.vars は git に入れない)
+PIN_PEPPER=change-me-to-a-long-random-string

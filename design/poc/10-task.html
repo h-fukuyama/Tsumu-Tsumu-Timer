@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#edf3f0" />
+    <title>タスク詳細 | Tsumu Tsumu Timer</title>
+    <link rel="stylesheet" href="assets/theme.css" />
+    <script src="assets/theme.js"></script>
+    <style>
+      /* 画面固有のCSS。色は var(--...) のみ。 */
+      .screen {
+        overflow-x: hidden;
+      }
+
+      /* 上部の行(戻る) */
+      .topbar {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        margin-top: -8px;
+      }
+      .back {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 44px;
+        padding: 0 12px 0 0;
+        margin-left: -4px;
+        font-size: 0.9375rem;
+        color: var(--muted);
+        text-decoration: none;
+      }
+      .back svg {
+        width: 20px;
+        height: 20px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* 見出しまわり */
+      .head {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .head .meta {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      /* 概要 */
+      .total {
+        display: block;
+        margin-top: 2px;
+        font-size: 2.75rem;
+        line-height: 1.15;
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px dotted var(--line-strong);
+      }
+      .pair .val {
+        display: block;
+        font-size: 1.25rem;
+        line-height: 1.4;
+      }
+      .pair .val small {
+        margin-left: 2px;
+        font-size: 0.875rem;
+        color: var(--muted);
+      }
+
+      /* 回ごとの記録の一覧 */
+      .section {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .section-title {
+        font-weight: 400;
+      }
+      .sessions > li {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 16px 0;
+      }
+      .s-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .s-time {
+        text-align: right;
+      }
+      .s-time .num {
+        display: block;
+        font-size: 1.5rem;
+        line-height: 1.3;
+      }
+      .s-time small {
+        display: block;
+        font-size: 0.75rem;
+        line-height: 1.4;
+        color: var(--muted);
+      }
+      .s-time small[hidden] {
+        display: none;
+      }
+      .memo-wrap {
+        display: flex;
+        gap: 10px;
+      }
+      .memo-wrap .label {
+        flex: none;
+        line-height: 1.8;
+      }
+      .memo {
+        font-size: 0.8125rem;
+        line-height: 1.7;
+        color: var(--muted);
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
+      }
+      .s-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .empty {
+        padding: 18px 0;
+        font-size: 0.875rem;
+        color: var(--muted);
+      }
+
+      /* タスクの削除(小さな文字のボタン) */
+      .task-delete {
+        align-self: center;
+        min-height: 44px;
+        margin-top: auto;
+        padding: 0 16px;
+        font-size: 0.8125rem;
+        letter-spacing: 0.06em;
+        color: var(--danger);
+        background: none;
+        border: 0;
+        border-radius: var(--r-sm);
+      }
+
+      /* 時間の調整部品(03-finish.html と同じ作り) */
+      .sheet {
+        max-height: 92%;
+        overflow-y: auto;
+      }
+      .sheet .head {
+        gap: 2px;
+      }
+      .sheet h2:focus {
+        outline: none;
+      }
+      .adjuster {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .adj-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .adj-value {
+        font-size: 2.25rem;
+        line-height: 1.2;
+        text-align: center;
+      }
+      .adj-diff {
+        min-height: 1.5em;
+        font-size: 0.75rem;
+        color: var(--muted);
+        text-align: center;
+      }
+      .adj-row .btn--sm {
+        min-width: 76px;
+      }
+      .adjuster input[type='range'] {
+        width: 100%;
+        height: 32px;
+        margin: 0;
+        accent-color: var(--primary);
+      }
+      .adj-scale {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+      .note {
+        font-size: 0.8125rem;
+        color: var(--muted);
+      }
+      .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      /* 確認ダイアログ */
+      .dialog .h2:focus {
+        outline: none;
+      }
+      .dialog .actions {
+        gap: 10px;
+        margin-top: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="poc-stage">
+      <div class="phone">
+        <main class="screen" id="screen">
+          <div class="topbar">
+            <a class="back" href="09-category.html">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
+              戻る
+            </a>
+          </div>
+
+          <div class="head">
+            <h1 class="h1">坊っちゃん</h1>
+            <p class="meta small muted">
+              <span>読書</span>
+              <span class="status status--done">完了</span>
+            </p>
+          </div>
+
+          <!-- 概要 -->
+          <section class="card" aria-label="概要">
+            <span class="label">合計</span>
+            <span class="num total" id="total">3:30:00</span>
+            <div class="pair">
+              <div>
+                <span class="label">回数</span>
+                <span class="num val"><span id="count">2</span><small>回</small></span>
+              </div>
+              <div>
+                <span class="label">中断</span>
+                <span class="num val"><span id="intr">2</span><small>回</small></span>
+              </div>
+            </div>
+          </section>
+
+          <!-- 回ごとの記録の一覧(新しい順) -->
+          <section class="section" aria-labelledby="sessions-title">
+            <h2 class="section-title" id="sessions-title" tabindex="-1">回ごとの記録</h2>
+            <ul class="list sessions" id="sessions"></ul>
+            <p class="empty" id="empty" hidden>記録はありません</p>
+          </section>
+
+          <button type="button" class="task-delete" id="task-delete">タスクを削除</button>
+        </main>
+
+        <!-- 下部タブ(計測・記録・みんな・設定) -->
+        <nav class="tabbar" id="tabbar" aria-label="メインメニュー">
+          <a class="tab" href="01-home.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5" /><path d="M12 9v4.2l2.6 1.6M9.5 3h5" /></svg>
+            計測
+          </a>
+          <a class="tab is-active" href="04-records.html" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7" /></svg>
+            記録
+          </a>
+          <a class="tab" href="05-everyone.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2" /><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6M16 6.2a3 3 0 0 1 0 5.6M17.5 14.6c1.8.5 3 1.9 3.5 4.4" /></svg>
+            みんな
+          </a>
+          <a class="tab" href="11-settings.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" /></svg>
+            設定
+          </a>
+        </nav>
+
+        <!-- 暗幕 -->
+        <div class="scrim" id="scrim" aria-hidden="true"></div>
+
+        <!-- 時間を短くするシート -->
+        <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+          <div class="head">
+            <h2 class="h2" id="sheet-title" tabindex="-1">時間を短くする</h2>
+            <p class="small muted" id="sheet-sub"></p>
+          </div>
+          <div class="stack">
+            <div class="section-title">現在の計測値</div>
+            <div class="adjuster">
+              <div class="adj-row">
+                <button type="button" class="btn btn--sm" id="dec" aria-label="5分短くする">−5分</button>
+                <output class="adj-value num" id="adj-value" aria-live="polite">2:00:00</output>
+                <button type="button" class="btn btn--sm" id="inc" aria-label="5分長くする(元の時間まで)">+5分</button>
+              </div>
+              <div class="adj-diff num" id="adj-diff"></div>
+              <input type="range" id="range" aria-label="記録する時間" min="60" max="7200" step="60" value="7200" />
+              <div class="adj-scale num"><span id="adj-min">0:01:00</span><span id="adj-max">2:00:00</span></div>
+              <p class="note">元の時間より長くはできません</p>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn btn--primary btn--block" id="apply">変更する</button>
+            <button type="button" class="btn btn--ghost btn--block" id="sheet-cancel">キャンセル</button>
+          </div>
+        </div>
+
+        <!-- 削除の確認 -->
+        <div class="dialog" id="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-desc">
+          <h2 class="h2" id="dialog-title"></h2>
+          <p class="small muted" id="dialog-desc">削除すると元に戻せません。</p>
+          <div class="actions">
+            <button type="button" class="btn btn--danger btn--block" id="dialog-ok">削除する</button>
+            <button type="button" class="btn btn--ghost btn--block" id="dialog-cancel">やめる</button>
+          </div>
+        </div>
+
+        <!-- 通知 -->
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var MIN = 60; /* 記録できる最小(1分) */
+        var STEP = 300; /* −5分 / +5分 */
+
+        /* 新しい順。orig = 元の計測値、val = 記録されている時間(秒) */
+        var sessions = [
+          { no: 2, date: '12/5(土)', orig: 7200, val: 7200, intr: 1, memo: '最後まで読了。結末は、あっさりしていた' },
+          { no: 1, date: '12/4(金)', orig: 5400, val: 5400, intr: 1, memo: '第三章まで。坊っちゃんの気性が面白い' }
+        ];
+
+        function $(id) {
+          return document.getElementById(id);
+        }
+        function pad(n) {
+          return n < 10 ? '0' + n : '' + n;
+        }
+        function fmt(sec) {
+          var h = Math.floor(sec / 3600);
+          var m = Math.floor((sec % 3600) / 60);
+          var s = sec % 60;
+          return h + ':' + pad(m) + ':' + pad(s);
+        }
+        function el(tag, cls, text) {
+          var e = document.createElement(tag);
+          if (cls) e.className = cls;
+          if (text != null) e.textContent = text;
+          return e;
+        }
+
+        var screen = $('screen');
+        var tabbar = $('tabbar');
+        var scrim = $('scrim');
+        var sheet = $('sheet');
+        var dialog = $('dialog');
+        var toast = $('toast');
+        var listEl = $('sessions');
+
+        /* ---------- 一覧 ---------- */
+        function buildRow(s) {
+          var li = el('li');
+          s.li = li;
+
+          var head = el('div', 's-head');
+          var left = el('div', 'stack');
+          left.style.gap = '0';
+          left.appendChild(el('span', 'label num', '#' + s.no));
+          left.appendChild(el('span', 'h2', s.date));
+          var right = el('div', 's-time');
+          s.timeEl = el('span', 'num', '');
+          s.origEl = el('small', 'num', '');
+          right.appendChild(s.timeEl);
+          right.appendChild(s.origEl);
+          head.appendChild(left);
+          head.appendChild(right);
+          li.appendChild(head);
+
+          li.appendChild(el('p', 'small muted', '中断' + s.intr + '回'));
+
+          var memoWrap = el('div', 'memo-wrap');
+          memoWrap.appendChild(el('span', 'label', 'メモ'));
+          memoWrap.appendChild(el('p', 'memo', s.memo));
+          li.appendChild(memoWrap);
+
+          var actions = el('div', 's-actions');
+          s.editBtn = el('button', 'btn btn--sm btn--ghost', '時間を短くする');
+          s.editBtn.type = 'button';
+          s.editBtn.setAttribute('aria-label', '#' + s.no + ' の時間を短くする');
+          s.delBtn = el('button', 'btn btn--sm btn--danger', '削除');
+          s.delBtn.type = 'button';
+          s.delBtn.setAttribute('aria-label', '#' + s.no + ' を削除');
+          actions.appendChild(s.editBtn);
+          actions.appendChild(s.delBtn);
+          li.appendChild(actions);
+
+          s.editBtn.addEventListener('click', function () {
+            openSheet(s);
+          });
+          s.delBtn.addEventListener('click', function () {
+            openDialog('この回の記録を削除しますか?', function () {
+              var i = sessions.indexOf(s);
+              if (i >= 0) sessions.splice(i, 1);
+              listEl.removeChild(s.li);
+              updateRow();
+              updateSummary();
+              showToast('削除しました');
+              $('sessions-title').focus({ preventScroll: true });
+            });
+          });
+          return li;
+        }
+
+        function updateRow(s) {
+          if (!s) return;
+          s.timeEl.textContent = fmt(s.val);
+          if (s.val < s.orig) {
+            s.origEl.hidden = false;
+            s.origEl.textContent = '計測 ' + fmt(s.orig);
+          } else {
+            s.origEl.hidden = true;
+          }
+        }
+
+        function updateSummary() {
+          var total = 0;
+          var intr = 0;
+          sessions.forEach(function (s) {
+            total += s.val;
+            intr += s.intr;
+          });
+          $('total').textContent = fmt(total);
+          $('count').textContent = sessions.length;
+          $('intr').textContent = intr;
+          $('empty').hidden = sessions.length > 0;
+        }
+
+        sessions.forEach(function (s) {
+          listEl.appendChild(buildRow(s));
+          updateRow(s);
+        });
+        updateSummary();
+
+        /* ---------- 開閉(シート・ダイアログ共通) ---------- */
+        var current = null; /* 開いている層 */
+        var lastFocus = null;
+        var onConfirm = null;
+        var editing = null;
+        var draft = 0;
+
+        function openLayer(layer, focusTarget) {
+          lastFocus = document.activeElement;
+          current = layer;
+          screen.inert = true;
+          tabbar.inert = true;
+          scrim.classList.add('is-open');
+          layer.classList.add('is-open');
+          focusTarget.focus({ preventScroll: true });
+        }
+        function closeLayer() {
+          if (!current) return;
+          current.classList.remove('is-open');
+          scrim.classList.remove('is-open');
+          screen.inert = false;
+          tabbar.inert = false;
+          current = null;
+          onConfirm = null;
+          editing = null;
+          if (lastFocus && document.contains(lastFocus) && lastFocus !== document.body) {
+            lastFocus.focus({ preventScroll: true });
+          }
+          lastFocus = null;
+        }
+
+        document.addEventListener('keydown', function (e) {
+          if (!current) return;
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            closeLayer();
+            return;
+          }
+          if (e.key === 'Tab') {
+            var items = Array.prototype.filter.call(current.querySelectorAll('button, input'), function (n) {
+              return !n.disabled;
+            });
+            if (!items.length) return;
+            var first = items[0];
+            var last = items[items.length - 1];
+            var active = document.activeElement;
+            if (e.shiftKey && (active === first || items.indexOf(active) < 0)) {
+              e.preventDefault();
+              last.focus();
+            } else if (!e.shiftKey && active === last) {
+              e.preventDefault();
+              first.focus();
+            }
+          }
+        });
+        scrim.addEventListener('click', closeLayer);
+
+        /* ---------- 時間を短くするシート ---------- */
+        function clamp(v, max) {
+          return Math.max(MIN, Math.min(max, v));
+        }
+        function renderSheet() {
+          var max = editing.orig;
+          $('adj-value').textContent = fmt(draft);
+          var range = $('range');
+          range.min = MIN;
+          range.max = max;
+          range.value = draft;
+          $('adj-min').textContent = fmt(MIN);
+          $('adj-max').textContent = fmt(max);
+          $('dec').disabled = draft <= MIN;
+          $('inc').disabled = draft >= max;
+          $('adj-diff').textContent = draft < max ? '元の時間から ' + fmt(max - draft) + ' 短くしています' : '元の時間のまま';
+          $('apply').disabled = draft === editing.val;
+        }
+        function setDraft(v) {
+          draft = clamp(v, editing.orig);
+          renderSheet();
+        }
+        function openSheet(s) {
+          editing = s;
+          draft = s.val;
+          $('sheet-sub').textContent = '#' + s.no + ' ' + s.date;
+          renderSheet();
+          openLayer(sheet, $('sheet-title'));
+        }
+        $('dec').addEventListener('click', function () {
+          setDraft(draft - STEP);
+        });
+        $('inc').addEventListener('click', function () {
+          setDraft(draft + STEP);
+        });
+        $('range').addEventListener('input', function () {
+          setDraft(parseInt(this.value, 10));
+        });
+        $('sheet-cancel').addEventListener('click', closeLayer);
+        $('apply').addEventListener('click', function () {
+          if (!editing) return;
+          editing.val = draft;
+          updateRow(editing);
+          updateSummary();
+          closeLayer();
+          showToast('記録しました');
+        });
+
+        /* ---------- 削除の確認 ---------- */
+        function openDialog(title, fn) {
+          $('dialog-title').textContent = title;
+          onConfirm = fn;
+          openLayer(dialog, $('dialog-cancel'));
+        }
+        $('dialog-cancel').addEventListener('click', closeLayer);
+        $('dialog-ok').addEventListener('click', function () {
+          var fn = onConfirm;
+          closeLayer();
+          if (fn) fn();
+        });
+        $('task-delete').addEventListener('click', function () {
+          openDialog('このタスクと、すべての回の記録を削除しますか?', function () {
+            location.href = '09-category.html';
+          });
+        });
+
+        /* ---------- 通知 ---------- */
+        var toastTimer = null;
+        function showToast(text) {
+          toast.textContent = text;
+          toast.classList.add('is-open');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () {
+            toast.classList.remove('is-open');
+          }, 2400);
+        }
+      })();
+    </script>
+  </body>
+</html>

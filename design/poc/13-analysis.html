@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#edf3f0" />
+    <title>分析 | Tsumu Tsumu Timer</title>
+    <link rel="stylesheet" href="assets/theme.css" />
+    <script src="assets/theme.js"></script>
+    <style>
+      /* 画面固有のCSS(色は var(--...) のみ) */
+
+      /* 見出し行: 戻る + タイトル + 対象 */
+      .top {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .back {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        margin-left: -12px;
+        color: var(--muted);
+        border-radius: 50%;
+      }
+      .back:active {
+        background: var(--tint);
+      }
+      .back svg {
+        width: 22px;
+        height: 22px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .scope {
+        margin-top: 2px;
+        font-size: 0.8125rem;
+        letter-spacing: 0.08em;
+      }
+
+      /* 結果のカード。状態が変わっても、高さが大きく跳ねないようにする */
+      .ana {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 15rem;
+        padding: 24px 22px;
+      }
+      .view[hidden] {
+        display: none;
+      }
+      .view {
+        animation: fade var(--t-move) var(--ease) backwards;
+      }
+      @keyframes fade {
+        from {
+          opacity: 0;
+        }
+      }
+      .ana-title {
+        margin: 0 0 14px;
+        font-size: 1.25rem;
+        letter-spacing: 0.04em;
+      }
+      .ana-body {
+        margin: 0;
+        font-size: 1rem;
+        line-height: 2;
+        letter-spacing: 0.03em;
+      }
+      .ana-body .num {
+        font-size: 0.95em;
+        margin: 0 0.1em;
+      }
+
+      /* 一言のみの状態(読み込み中・上限・失敗) */
+      .quiet {
+        text-align: center;
+        line-height: 1.9;
+        letter-spacing: 0.04em;
+      }
+      .quiet p {
+        margin: 0;
+      }
+      .dots {
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+      .dots i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--primary);
+        opacity: 0.25;
+        animation: glow 1.5s var(--ease) infinite;
+        animation-delay: calc(var(--d) * 250ms);
+      }
+      @keyframes glow {
+        0%,
+        50%,
+        100% {
+          opacity: 0.25;
+        }
+        20% {
+          opacity: 1;
+        }
+      }
+
+      /* 根拠の数字(面は足さず、点線の罫線で区切る) */
+      .facts {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        margin: 0;
+        padding: 14px 0;
+        list-style: none;
+        border-top: 1px dotted var(--line-strong);
+        border-bottom: 1px dotted var(--line-strong);
+      }
+      .facts[hidden] {
+        display: none;
+      }
+      .facts li {
+        padding: 0 4px;
+        text-align: center;
+      }
+      .facts li + li {
+        border-left: 1px dotted var(--line-strong);
+      }
+      .facts .label {
+        display: block;
+        margin-bottom: 6px;
+        letter-spacing: 0.06em;
+        white-space: nowrap;
+      }
+      .facts .num {
+        display: block;
+        font-size: 1.125rem;
+        white-space: nowrap;
+      }
+      .facts .unit {
+        font-family: var(--font-body);
+        font-size: 0.8em;
+        margin-left: 0.1em;
+        letter-spacing: 0;
+      }
+
+      .note {
+        margin: 0;
+        text-align: center;
+        font-size: 0.75rem;
+        line-height: 1.6;
+        opacity: 0.8;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="poc-stage">
+      <div class="phone">
+        <main class="screen">
+          <header class="top">
+            <a class="back" href="09-category.html" aria-label="カテゴリ詳細へ戻る">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+            </a>
+            <div>
+              <h1 class="h1">分析</h1>
+              <p class="scope muted">読書 ・ 直近30日</p>
+            </div>
+          </header>
+
+          <section class="card ana" id="ana" aria-live="polite" aria-busy="false">
+            <!-- 結果 -->
+            <div class="view" data-view="result">
+              <h2 class="h2 ana-title">週末に集まる読書時間</h2>
+              <p class="ana-body">
+                直近30日は、週末に読書の時間が集まっています。平日は1日あたり平均<span class="num">25</span>分、土日は1日あたり平均<span class="num">1</span>時間<span class="num">40</span>分です。1回あたりの平均は<span class="num">42</span>分で、<span class="num">60</span>分を超える回は全体の<span class="num">2</span>割でした。
+              </p>
+            </div>
+            <!-- 読み込み中 -->
+            <div class="view quiet" data-view="loading" hidden>
+              <div class="dots" aria-hidden="true"><i style="--d: 0"></i><i style="--d: 1"></i><i style="--d: 2"></i></div>
+              <p class="muted">分析しています</p>
+            </div>
+            <!-- 1日の上限 -->
+            <div class="view quiet" data-view="limit" hidden>
+              <p>今日の分析は、ここまでです。<br />明日、もう一度お試しください。</p>
+            </div>
+            <!-- 失敗 -->
+            <div class="view quiet" data-view="error" hidden>
+              <p>分析できませんでした。<br />しばらくしてからお試しください。</p>
+            </div>
+          </section>
+
+          <ul class="facts" id="facts" aria-label="根拠の数字">
+            <li>
+              <span class="label">平日の平均</span>
+              <span class="num">25<span class="unit">分</span></span>
+            </li>
+            <li>
+              <span class="label">土日の平均</span>
+              <span class="num">1:40:00</span>
+            </li>
+            <li>
+              <span class="label">1回の平均</span>
+              <span class="num">42<span class="unit">分</span></span>
+            </li>
+          </ul>
+
+          <button class="btn btn--ghost btn--block" type="button" id="again">もう一度分析する</button>
+
+          <p class="note muted">集計データのみを使っています。メモは使いません。</p>
+        </main>
+
+        <!-- 下部タブ(計測・記録・みんな・設定) -->
+        <nav class="tabbar" aria-label="メインメニュー">
+          <a class="tab" href="01-home.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5" /><path d="M12 9v4.2l2.6 1.6M9.5 3h5" /></svg>
+            計測
+          </a>
+          <a class="tab is-active" href="04-records.html" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7" /></svg>
+            記録
+          </a>
+          <a class="tab" href="05-everyone.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2" /><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6M16 6.2a3 3 0 0 1 0 5.6M17.5 14.6c1.8.5 3 1.9 3.5 4.4" /></svg>
+            みんな
+          </a>
+          <a class="tab" href="11-settings.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" /></svg>
+            設定
+          </a>
+        </nav>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        var ana = document.getElementById('ana');
+        var facts = document.getElementById('facts');
+        var btn = document.getElementById('again');
+        var views = ana.querySelectorAll('[data-view]');
+        var timer = null;
+
+        // result / loading / limit / error
+        function show(name) {
+          Array.prototype.forEach.call(views, function (v) {
+            v.hidden = v.getAttribute('data-view') !== name;
+          });
+          ana.setAttribute('aria-busy', name === 'loading' ? 'true' : 'false');
+          facts.hidden = name !== 'result';
+          btn.disabled = name === 'loading' || name === 'limit';
+          btn.textContent = name === 'error' ? 'もう一度' : 'もう一度分析する';
+        }
+
+        function run() {
+          clearTimeout(timer);
+          show('loading');
+          timer = setTimeout(function () {
+            show('result');
+          }, 1500);
+        }
+
+        btn.addEventListener('click', function () {
+          if (!btn.disabled) run();
+        });
+
+        var s = new URLSearchParams(location.search).get('state');
+        if (s === 'loading') {
+          // 確認用: 読み込み中を保ったまま見られるよう、結果へは戻さない
+          show('loading');
+        } else if (s === 'limit' || s === 'error') {
+          show(s);
+        } else {
+          show('result');
+        }
+      })();
+    </script>
+  </body>
+</html>

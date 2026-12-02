@@ -1,0 +1,19 @@
+{
+  "name": "study-timer",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "design": "node design/serve.mjs",
+    "dev:web": "npm run dev -w @study-timer/web",
+    "dev:api": "npm run dev -w @study-timer/api",
+    "build": "npm run build -w @study-timer/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "db:migrate:local": "npm run db:migrate:local -w @study-timer/api"
+  }
+}

@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#edf3f0" />
+    <title>読書 | Tsumu Tsumu Timer</title>
+    <link rel="stylesheet" href="assets/theme.css" />
+    <script src="assets/theme.js"></script>
+    <style>
+      /* 画面固有のCSS(色は var(--...) のみ) */
+
+      /* 数字+単位。単位だけ小さく、本文フォントにする */
+      .unit {
+        font-family: var(--font-body);
+        font-size: var(--u, 0.85em);
+        letter-spacing: 0;
+        margin: 0 0.18em 0 0.06em;
+      }
+      .unit:last-child {
+        margin-right: 0;
+      }
+
+      /* 上部の戻る */
+      .back {
+        align-self: flex-start;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 44px;
+        padding: 0 12px 0 0;
+        margin: -8px 0 -10px -4px;
+        font-size: 0.9375rem;
+        color: var(--muted);
+        text-decoration: none;
+      }
+      .back svg,
+      .arrow svg,
+      .go {
+        width: 20px;
+        height: 20px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* 期間の移動 */
+      .period {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .arrow {
+        flex: none;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        display: grid;
+        place-items: center;
+        color: var(--text);
+        background: transparent;
+        border: 0;
+        border-radius: 50%;
+      }
+      .arrow:active {
+        background: var(--tint);
+      }
+      .arrow:disabled {
+        opacity: 0.3;
+        cursor: default;
+      }
+      .arrow:disabled:active {
+        background: transparent;
+      }
+      .plabel {
+        flex: 1;
+        text-align: center;
+        font-weight: 700;
+        line-height: 1.4;
+      }
+      .plabel .num {
+        font-weight: 400;
+        margin-left: 0.4em;
+      }
+
+      /* 合計 */
+      .total {
+        --u: 1rem;
+        margin-top: 4px;
+        line-height: 1.15;
+        white-space: nowrap;
+      }
+      .total .num {
+        font-size: 3rem;
+      }
+
+      /* 棒グラフ(CSS)。04-records.html と同じ作り */
+      .readout {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 32px;
+        margin-top: 6px;
+      }
+      .readout .rd-val {
+        font-size: 1.25rem;
+        white-space: nowrap;
+      }
+      .chart {
+        --cg: 6px;
+        --bw: 62%;
+        --oo: 1px;
+        display: grid;
+        grid-template-columns: 1fr 36px;
+        margin-top: 16px;
+      }
+      .chart[data-view='day'] {
+        --cg: 2px;
+        --bw: 80%;
+      }
+      .chart[data-view='month'] {
+        --cg: 2px;
+        --bw: 78%;
+        --oo: 0px;
+      }
+      .plot {
+        position: relative;
+        height: 150px;
+        touch-action: pan-y;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .gl {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 0;
+        border-top: 1px dotted var(--line-strong);
+        opacity: 0.6;
+        pointer-events: none;
+      }
+      .gl--top {
+        bottom: 100%;
+      }
+      .gl--mid {
+        bottom: 50%;
+      }
+      .gl--base {
+        bottom: 0;
+        border-top-style: solid;
+        opacity: 0.5;
+      }
+      .cols {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        gap: var(--cg);
+        align-items: stretch;
+      }
+      .col {
+        flex: 1;
+        min-width: 0;
+        padding: 0;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        background: none;
+        border: 0;
+        border-radius: 0;
+      }
+      .bar {
+        width: var(--bw);
+        height: 0;
+        background: var(--tint);
+        border: 1px solid var(--line-strong);
+        border-bottom: 0;
+        border-radius: 4px 4px 0 0;
+        transition: height var(--t-move) var(--ease);
+      }
+      .bar.today {
+        background: var(--primary);
+        border-color: var(--primary);
+      }
+      .bar.zero {
+        border: 0;
+        border-radius: 1px;
+        background: var(--line-strong);
+        opacity: 0.6;
+      }
+      .bar.zero.today {
+        background: var(--primary);
+        opacity: 1;
+      }
+      .col[aria-pressed='true'] .bar:not(.zero) {
+        outline: 1.5px solid var(--primary);
+        outline-offset: var(--oo);
+      }
+      .yaxis {
+        position: relative;
+      }
+      .yl {
+        position: absolute;
+        left: 8px;
+        line-height: 1;
+        font-size: 0.6875rem;
+        color: var(--muted);
+        white-space: nowrap;
+        transform: translateY(50%);
+      }
+      .yl--top {
+        bottom: 100%;
+      }
+      .yl--mid {
+        bottom: 50%;
+      }
+      .xaxis {
+        display: flex;
+        gap: var(--cg);
+        margin-top: 8px;
+        min-height: 18px;
+      }
+      .xc {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        justify-content: center;
+      }
+      .xc span {
+        flex: none;
+        font-size: 0.6875rem;
+        line-height: 1.5;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .xc.on span {
+        color: var(--text);
+        font-weight: 700;
+      }
+
+      /* 傾向 */
+      .tv {
+        --u: 0.875rem;
+        font-family: var(--font-heading);
+        font-size: 1.5rem;
+        font-weight: 700;
+        line-height: 1.4;
+        margin-top: 2px;
+      }
+      .tv .num {
+        font-size: 1.75rem;
+        font-weight: 400;
+      }
+      .tv-sub {
+        text-align: right;
+        font-size: 0.8125rem;
+        line-height: 1.5;
+      }
+
+      /* タスク一覧(行全体が10-task.htmlへのリンク) */
+      .tasks {
+        padding-top: 4px;
+        padding-bottom: 4px;
+      }
+      .tasks .list > li {
+        padding: 0;
+      }
+      .trow {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 44px;
+        padding: 14px 0;
+        color: var(--text);
+        text-decoration: none;
+      }
+      .tname {
+        font-size: 1rem;
+        font-weight: 700;
+        line-height: 1.5;
+      }
+      .tmeta {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 2px;
+      }
+      .tmeta .status {
+        font-size: 0.8125rem;
+      }
+      .ttime {
+        flex: none;
+        font-size: 1.0625rem;
+      }
+      .go {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="poc-stage">
+      <div class="phone">
+        <main class="screen">
+          <div class="stack" style="gap: 14px">
+            <a class="back" href="04-records.html">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
+              記録
+            </a>
+            <h1 class="h1">読書</h1>
+            <div class="segmented" role="group" aria-label="集計の単位">
+              <button type="button" data-view="day" aria-pressed="false">日</button>
+              <button type="button" data-view="week" aria-pressed="true">週</button>
+              <button type="button" data-view="month" aria-pressed="false">月</button>
+            </div>
+            <div class="period">
+              <button class="arrow" type="button" id="prev" aria-label="前の週">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6" /></svg>
+              </button>
+              <div class="plabel" aria-live="polite"><span id="pl"></span><span class="num" id="pr"></span></div>
+              <button class="arrow" type="button" id="next" aria-label="次の週">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6" /></svg>
+              </button>
+            </div>
+          </div>
+
+          <section aria-label="合計時間">
+            <div class="label">合計</div>
+            <div class="total num" id="total"></div>
+          </section>
+
+          <section class="card" aria-label="グラフ">
+            <div class="label" id="chartTitle">日別</div>
+            <div class="readout" aria-live="polite">
+              <span id="rdLabel" class="small muted"></span>
+              <span id="rdVal" class="rd-val num"></span>
+            </div>
+            <div class="chart" id="chart" data-view="week">
+              <div class="plot" id="plot">
+                <div class="gl gl--top"></div>
+                <div class="gl gl--mid"></div>
+                <div class="gl gl--base"></div>
+                <div class="cols" id="cols" role="group" aria-label="棒グラフ"></div>
+              </div>
+              <div class="yaxis" aria-hidden="true">
+                <span class="yl yl--top" id="ylTop"></span>
+                <span class="yl yl--mid" id="ylMid"></span>
+              </div>
+              <div class="xaxis" id="xaxis" aria-hidden="true"></div>
+            </div>
+          </section>
+
+          <section class="stack" aria-label="傾向">
+            <div class="section-title">傾向</div>
+            <div class="bento">
+              <div class="card">
+                <div class="label">1回の平均</div>
+                <div class="tv"><span class="num">42</span><span class="unit">分</span></div>
+              </div>
+              <div class="card">
+                <div class="label">最も多い曜日</div>
+                <div class="tv">土曜日</div>
+              </div>
+              <div class="card card--tint span-2">
+                <div class="cluster between" style="align-items: flex-end">
+                  <div>
+                    <div class="label" style="color: var(--text)">この30日の合計</div>
+                    <div class="tv"><span class="num">35</span><span class="unit">時間</span><span class="num">15</span><span class="unit">分</span></div>
+                  </div>
+                  <div class="tv-sub muted">1日あたり 1時間10分</div>
+                </div>
+              </div>
+            </div>
+            <a class="btn btn--ghost btn--block" href="13-analysis.html" style="text-decoration: none">分析コメントを見る</a>
+          </section>
+
+          <section class="stack" aria-label="読書のタスク">
+            <div class="section-title">タスク</div>
+            <div class="card tasks">
+              <ul class="list">
+                <li>
+                  <a class="trow" href="10-task.html">
+                    <div class="grow">
+                      <div class="tname ellipsis">吾輩は猫である</div>
+                      <div class="tmeta"><span class="status status--hold">途中</span><span class="small muted">1回</span></div>
+                    </div>
+                    <span class="ttime num">1:30:00</span>
+                    <svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5" /></svg>
+                  </a>
+                </li>
+                <li>
+                  <a class="trow" href="10-task.html">
+                    <div class="grow">
+                      <div class="tname ellipsis">坊っちゃん</div>
+                      <div class="tmeta"><span class="status status--done">完了</span><span class="small muted">2回</span></div>
+                    </div>
+                    <span class="ttime num">3:30:00</span>
+                    <svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5" /></svg>
+                  </a>
+                </li>
+                <li>
+                  <a class="trow" href="10-task.html">
+                    <div class="grow">
+                      <div class="tname ellipsis">三四郎</div>
+                      <div class="tmeta"><span class="status status--hold">途中</span><span class="small muted">3回</span></div>
+                    </div>
+                    <span class="ttime num">5:45:00</span>
+                    <svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5" /></svg>
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </section>
+        </main>
+
+        <!-- 下部タブ(計測・記録・みんな・設定) -->
+        <nav class="tabbar" aria-label="メインメニュー">
+          <a class="tab" href="01-home.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5" /><path d="M12 9v4.2l2.6 1.6M9.5 3h5" /></svg>
+            計測
+          </a>
+          <a class="tab is-active" href="04-records.html" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7" /></svg>
+            記録
+          </a>
+          <a class="tab" href="05-everyone.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2" /><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6M16 6.2a3 3 0 0 1 0 5.6M17.5 14.6c1.8.5 3 1.9 3.5 4.4" /></svg>
+            みんな
+          </a>
+          <a class="tab" href="11-settings.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" /></svg>
+            設定
+          </a>
+        </nav>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        /* ---------- サンプルデータ(読書のみ。分) ----------
+           今日は 2026-12-06(日)。d は「今日からの日数」(0=今日、-1=昨日)。
+           直近30日(d=-29〜0)の並び。末尾の7日が今週(月〜日)で、合計520分=8時間40分。
+           30日の合計は 2115分=35時間15分。 */
+        var WD = ['日', '月', '火', '水', '木', '金', '土'];
+        var LAST30 = [
+          120, 90, 45, 0, 70, 40, 85, // 11/7(土)〜11/13
+          125, 95, 50, 30, 0, 60, 90, // 11/14(土)〜11/20
+          140, 80, 55, 0, 75, 45, 95, // 11/21(土)〜11/27
+          135, 70, // 11/28(土)、11/29(日)
+          60, 0, 80, 50, 100, 130, 100 // 11/30(月)〜12/6(日) 今週
+        ];
+        // 今日の時間帯別(分)。合計100分(04-records.html の読書と同じ)
+        var TODAY_H = { 6: 30, 12: 20, 20: 35, 21: 15 };
+        var SLOTS = [6, 7, 12, 20, 21];
+
+        function rng(seed) {
+          var a = seed >>> 0;
+          return function () {
+            a = (a + 0x6d2b79f5) >>> 0;
+            var t = a;
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+        }
+        function round5(x) {
+          return Math.round(x / 5) * 5;
+        }
+
+        var cache = {};
+        function daily(d) {
+          if (d >= -29 && d <= 0) return LAST30[d + 29];
+          if (cache[d] === undefined) {
+            var r = rng(Math.abs(d) * 9973 + 17);
+            cache[d] = r() < 0.18 ? 0 : round5(r() * 130);
+          }
+          return cache[d];
+        }
+
+        // 日の時間帯別。今日以外は、日の合計を2〜3か所に分ける
+        function hourly(d) {
+          var out = [];
+          var i;
+          for (i = 0; i < 24; i++) out.push(0);
+          if (d === 0) {
+            for (var h in TODAY_H) out[h] = TODAY_H[h];
+            return out;
+          }
+          var total = daily(d);
+          if (!total) return out;
+          var r = rng(Math.abs(d) * 7919 + 5);
+          var pool = SLOTS.slice();
+          for (i = pool.length - 1; i > 0; i--) {
+            var j = Math.floor(r() * (i + 1));
+            var t = pool[i];
+            pool[i] = pool[j];
+            pool[j] = t;
+          }
+          var n = total >= 90 ? 3 : total >= 40 ? 2 : 1;
+          var pick = pool.slice(0, n).sort(function (a, b) {
+            return a - b;
+          });
+          var left = total;
+          pick.forEach(function (hr, k) {
+            var part = k === n - 1 ? left : round5(total / n);
+            out[hr] = part;
+            left -= part;
+          });
+          return out;
+        }
+
+        /* ---------- 書式 ---------- */
+        function dateOf(d) {
+          return new Date(2026, 11, 6 + d);
+        }
+        function md(dt) {
+          return dt.getMonth() + 1 + '/' + dt.getDate();
+        }
+        function mdw(dt) {
+          return md(dt) + '(' + WD[dt.getDay()] + ')';
+        }
+        function fmtText(m) {
+          m = Math.round(m);
+          var h = Math.floor(m / 60);
+          var mm = m % 60;
+          if (h === 0) return mm + '分';
+          if (mm === 0) return h + '時間';
+          return h + '時間' + mm + '分';
+        }
+        function fmtHTML(m) {
+          m = Math.round(m);
+          var h = Math.floor(m / 60);
+          var mm = m % 60;
+          var n = function (x) {
+            return '<span class="num">' + x + '</span>';
+          };
+          var u = function (x) {
+            return '<span class="unit">' + x + '</span>';
+          };
+          if (h === 0) return n(mm) + u('分');
+          if (mm === 0) return n(h) + u('時間');
+          return n(h) + u('時間') + n(mm) + u('分');
+        }
+        function axisLabel(v) {
+          return v < 60 ? v + '分' : v / 60 + '時間';
+        }
+        function niceTop(max) {
+          var c = [30, 60, 120, 240, 360, 480, 720];
+          for (var i = 0; i < c.length; i++) if (max <= c[i]) return c[i];
+          return Math.ceil(max / 120) * 120;
+        }
+
+        /* ---------- 状態 ---------- */
+        var state = { view: 'week', off: 0, sel: 0, key: '' };
+        var cur = { s: null, vals: [] };
+        var colEls = [];
+        var barEls = [];
+        var xcEls = [];
+
+        var $ = function (id) {
+          return document.getElementById(id);
+        };
+        var plot = $('plot');
+        var cols = $('cols');
+        var xaxis = $('xaxis');
+        var chart = $('chart');
+
+        /* 期間の系列を作る */
+        function build() {
+          var view = state.view;
+          var off = state.off;
+          var bars = [];
+          var s = { bars: bars, view: view, off: off };
+          var i, dt;
+          if (view === 'day') {
+            var h = hourly(off);
+            for (i = 0; i < 24; i++) {
+              bars.push({ v: h[i], text: i + '時台', xl: i % 6 === 0 ? i + '時' : '', today: off === 0 });
+            }
+            s.pl = off === 0 ? '今日' : off === -1 ? '昨日' : '';
+            s.pr = mdw(dateOf(off));
+            s.title = '時間帯別';
+            s.prevL = '前の日';
+            s.nextL = '次の日';
+          } else {
+            var n = view === 'week' ? 7 : 30;
+            var end = n * off;
+            var start = end - n + 1;
+            for (i = 0; i < n; i++) {
+              dt = dateOf(start + i);
+              bars.push({
+                v: daily(start + i),
+                text: mdw(dt),
+                xl: view === 'week' ? WD[dt.getDay()] : (n - 1 - i) % 7 === 0 ? md(dt) : '',
+                today: off === 0 && i === n - 1
+              });
+            }
+            s.pr = md(dateOf(start)) + '〜' + md(dateOf(end));
+            if (view === 'week') {
+              s.pl = off === 0 ? '今週' : off === -1 ? '先週' : '';
+              s.title = '日別';
+              s.prevL = '前の週';
+              s.nextL = '次の週';
+            } else {
+              s.pl = off === 0 ? '直近30日' : '30日間';
+              s.title = '日別(30日間)';
+              s.prevL = '前の30日';
+              s.nextL = '次の30日';
+            }
+          }
+          return s;
+        }
+
+        /* ---------- 描画 ---------- */
+        function render() {
+          var s = build();
+          var vals = s.bars.map(function (b) {
+            return b.v;
+          });
+          var top = niceTop(Math.max.apply(null, vals.concat([0])));
+          var key = state.view + '|' + state.off;
+          cur = { s: s, vals: vals };
+
+          // 期間
+          $('pl').textContent = s.pl;
+          $('pr').textContent = s.pr;
+          $('pl').style.display = s.pl ? '' : 'none';
+          $('pr').style.marginLeft = s.pl ? '' : '0';
+          $('prev').setAttribute('aria-label', s.prevL);
+          $('next').setAttribute('aria-label', s.nextL);
+          $('next').disabled = state.off === 0;
+
+          // 合計
+          var sum = vals.reduce(function (a, b) {
+            return a + b;
+          }, 0);
+          $('total').innerHTML = fmtHTML(sum);
+
+          // グラフ
+          $('chartTitle').textContent = s.title;
+          $('ylTop').textContent = axisLabel(top);
+          $('ylMid').textContent = axisLabel(top / 2);
+          if (key !== state.key) {
+            state.key = key;
+            state.sel = defaultSel(vals);
+            buildCols(s);
+          }
+          applyHeights(s, vals, top);
+          select(state.sel);
+        }
+
+        function defaultSel(vals) {
+          for (var i = vals.length - 1; i >= 0; i--) if (vals[i] > 0) return i;
+          return vals.length - 1;
+        }
+
+        function buildCols(s) {
+          chart.setAttribute('data-view', s.view);
+          cols.innerHTML = '';
+          xaxis.innerHTML = '';
+          colEls = [];
+          barEls = [];
+          xcEls = [];
+          s.bars.forEach(function (b, i) {
+            var c = document.createElement('button');
+            c.type = 'button';
+            c.className = 'col';
+            var bar = document.createElement('div');
+            bar.className = 'bar' + (b.today ? ' today' : '');
+            c.appendChild(bar);
+            c.addEventListener('click', function () {
+              select(i);
+            });
+            cols.appendChild(c);
+            colEls.push(c);
+            barEls.push(bar);
+            var x = document.createElement('div');
+            x.className = 'xc';
+            if (b.xl) {
+              var sp = document.createElement('span');
+              sp.textContent = b.xl;
+              x.appendChild(sp);
+            }
+            xaxis.appendChild(x);
+            xcEls.push(x);
+          });
+          void cols.offsetHeight; // 0からのび上がる変化を出すため、いったん確定させる
+        }
+
+        function applyHeights(s, vals, top) {
+          vals.forEach(function (v, i) {
+            var bar = barEls[i];
+            bar.classList.toggle('zero', v === 0);
+            bar.style.height = v === 0 ? '2px' : (v / top) * 100 + '%';
+            colEls[i].setAttribute('aria-label', s.bars[i].text + ' ' + fmtText(v));
+          });
+        }
+
+        function select(i) {
+          state.sel = i;
+          colEls.forEach(function (c, j) {
+            c.setAttribute('aria-pressed', j === i ? 'true' : 'false');
+            c.tabIndex = j === i ? 0 : -1;
+            xcEls[j].classList.toggle('on', j === i);
+          });
+          $('rdLabel').textContent = cur.s.bars[i].text;
+          $('rdVal').innerHTML = fmtHTML(cur.vals[i]);
+        }
+
+        /* ---------- 操作 ---------- */
+        var viewBtns = Array.prototype.slice.call(document.querySelectorAll('[data-view]'));
+        viewBtns.forEach(function (b) {
+          b.addEventListener('click', function () {
+            if (state.view === b.getAttribute('data-view')) return;
+            state.view = b.getAttribute('data-view');
+            state.off = 0;
+            viewBtns.forEach(function (x) {
+              x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+            });
+            render();
+          });
+        });
+        $('prev').addEventListener('click', function () {
+          state.off -= 1;
+          render();
+        });
+        $('next').addEventListener('click', function () {
+          if (state.off < 0) {
+            state.off += 1;
+            render();
+          }
+        });
+
+        // 棒の上をなぞって選ぶ(細い棒でも押しやすいよう、横位置で最も近い棒を選ぶ)
+        var pressing = false;
+        function pick(e) {
+          var r = plot.getBoundingClientRect();
+          var n = cur.vals.length;
+          var i = Math.floor(((e.clientX - r.left) / r.width) * n);
+          i = Math.max(0, Math.min(n - 1, i));
+          if (i !== state.sel) select(i);
+        }
+        plot.addEventListener('pointerdown', function (e) {
+          pressing = true;
+          pick(e);
+        });
+        plot.addEventListener('pointermove', function (e) {
+          if (pressing) pick(e);
+        });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) {
+          plot.addEventListener(t, function () {
+            pressing = false;
+          });
+        });
+        cols.addEventListener('keydown', function (e) {
+          var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+          if (!d) return;
+          e.preventDefault();
+          var i = Math.max(0, Math.min(colEls.length - 1, state.sel + d));
+          select(i);
+          colEls[i].focus();
+        });
+
+        render();
+      })();
+    </script>
+  </body>
+</html>

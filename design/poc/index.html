@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#090b12" />
+    <title>画面イメージ一覧 | Tsumu Tsumu Timer</title>
+    <link rel="stylesheet" href="assets/theme.css" />
+    <script src="assets/theme.js"></script>
+    <style>
+      body {
+        padding: 40px 24px 72px;
+      }
+      .wrap {
+        max-width: 1320px;
+        margin: 0 auto;
+      }
+      header {
+        max-width: 680px;
+        margin-bottom: 36px;
+      }
+      header .h1 {
+        font-size: 1.75rem;
+        margin: 8px 0 12px;
+      }
+      header p + p {
+        margin-top: 8px;
+      }
+      .group {
+        margin-top: 44px;
+      }
+      .group > h2 {
+        margin-bottom: 20px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 36px 28px;
+        justify-items: center;
+      }
+      figure {
+        margin: 0;
+      }
+      /* 390x844 の画面を 0.62倍で表示 */
+      .shot {
+        position: relative;
+        width: 242px;
+        height: 523px;
+        border: 1px solid var(--line-strong);
+        border-radius: 22px;
+        overflow: hidden;
+        background: var(--bg);
+      }
+      .shot iframe {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 390px;
+        height: 844px;
+        border: 0;
+        transform: scale(0.62);
+        transform-origin: top left;
+      }
+      figcaption {
+        margin-top: 12px;
+        max-width: 242px;
+      }
+      figcaption b {
+        display: block;
+        font-family: var(--font-heading);
+        font-size: 1rem;
+      }
+      figcaption a {
+        font-size: 0.8125rem;
+      }
+      .note {
+        margin-top: 56px;
+        max-width: 680px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <p class="label">DESIGN POC</p>
+        <h1 class="h1">画面イメージ一覧</h1>
+        <p>
+          コンセプトは「デジタルデトックス」。紙の本や机の上の、アナログな時間を支える道具として、スマホの画面は静かで最小限に。
+          決定した方向は、<b>古書の配色 × 古書のフォント × ダーク × 「B 薄明」</b>です。
+        </p>
+        <p class="muted small">
+          全14画面を、使う流れの順に並べています。画面は実際に操作できます(タイマー、シート、PIN入力など)。
+          画面の右上(幅860px以上で表示)で、配色・フォント・ダークのパターンを切り替えられます。
+        </p>
+      </header>
+
+      <section class="group">
+        <h2 class="label">はじめる</h2>
+        <div class="grid">
+          <figure>
+            <div class="shot"><iframe src="06-login.html" title="登録・ログイン" loading="lazy"></iframe></div>
+            <figcaption><b>06 登録・ログイン</b><span class="muted small">S00 ニックネーム+PIN(デモの正解は 123456)</span><br /><a href="06-login.html">開く</a> / <a href="06-login.html?tab=register">登録</a> / <a href="06-login.html?locked=1">ロック</a></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2 class="label">計測</h2>
+        <div class="grid">
+          <figure>
+            <div class="shot"><iframe src="01-home.html" title="計測ホーム" loading="lazy"></iframe></div>
+            <figcaption><b>01 計測ホーム</b><span class="muted small">S01 新規・再開、中断中、途中のタスク</span><br /><a href="01-home.html">開く</a></figcaption>
+          </figure>
+          <figure>
+            <div class="shot"><iframe src="07-start.html?cat=勉強&title=宅建" title="新規開始" loading="lazy"></iframe></div>
+            <figcaption><b>07 新規開始</b><span class="muted small">S02 カテゴリと詳細</span><br /><a href="07-start.html">開く</a> / <a href="07-start.html?cat=読書&title=坊っちゃん">同名エラー</a></figcaption>
+          </figure>
+          <figure>
+            <div class="shot"><iframe src="08-resume.html?pick=英語" title="再開" loading="lazy"></iframe></div>
+            <figcaption><b>08 再開</b><span class="muted small">S03 タスクを選ぶ → 再開か新しい回か</span><br /><a href="08-resume.html">開く</a> / <a href="08-resume.html?pick=英語">確認(中断中)</a> / <a href="08-resume.html?pick=宅建">確認(途中)</a></figcaption>
+          </figure>
+          <figure>
+            <div class="shot"><iframe src="02-timer.html?t=15600" title="計測中" loading="lazy"></iframe></div>
+            <figcaption><b>02 計測中</b><span class="muted small">S04 数字、中断(一時的/今回はここまで)</span><br /><a href="02-timer.html?t=15600">開く</a> / <a href="02-timer.html?t=3725&state=paused">中断中</a> / <a href="02-timer.html?t=3725&sheet=1">中断のしかた</a></figcaption>
+          </figure>
+          <figure>
+            <div class="shot"><iframe src="03-finish.html" title="今回はここまで" loading="lazy"></iframe></div>
+            <figcaption><b>03 今回はここまで</b><span class="muted small">S06・S07 時間は短くだけできる</span><br /><a href="03-finish.html">開く</a> / <a href="03-finish.html?step=2">完了</a> / <a href="03-finish.html?step=3">確定後</a></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2 class="label">記録</h2>
+        <div class="grid">
+          <figure>
+            <div class="shot"><iframe src="04-records.html" title="記録" loading="lazy"></iframe></div>
+            <figcaption><b>04 記録</b><span class="muted small">S08 日・週・月のグラフ</span><br /><a href="04-records.html">開く</a></figcaption>
+          </figure>
+          <figure>
+            <div class="shot"><iframe src="09-category.html" title="カテゴリ詳細" loading="lazy"></iframe></div>
+            <figcaption><b>09 カテゴリ詳細</b><span class="muted small">S09 グラフ・傾向・タスク</span><br /><a href="09-category.html">開く</a></figcaption>
+          </figure>
+          <figure>
+            <div class="shot"><iframe src="10-task.html" title="タスク詳細" loading="lazy"></iframe></div>
+            <figcaption><b>10 タスク詳細</b><span class="muted small">S10 回ごとの記録、短縮・削除</span><br /><a href="10-task.html">開く</a></figcaption>
+          </figure>
+          <figure>
+            <div class="shot"><iframe src="13-analysis.html" title="分析" loading="lazy"></iframe></div>
+            <figcaption><b>13 分析</b><span class="muted small">S14 AIのコメント(Could)</span><br /><a href="13-analysis.html">開く</a> / <a href="13-analysis.html?state=loading">読込中</a> / <a href="13-analysis.html?state=limit">上限</a></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2 class="label">みんな</h2>
+        <div class="grid">
+          <figure>
+            <div class="shot"><iframe src="05-everyone.html" title="みんな" loading="lazy"></iframe></div>
+            <figcaption><b>05 みんな</b><span class="muted small">S11・S12 競わず、見せ合う</span><br /><a href="05-everyone.html">一覧</a> / <a href="05-everyone.html?user=はなこ">詳細</a></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2 class="label">設定・そのほか</h2>
+        <div class="grid">
+          <figure>
+            <div class="shot"><iframe src="11-settings.html" title="設定" loading="lazy"></iframe></div>
+            <figcaption><b>11 設定</b><span class="muted small">S13 アカウント・書き出し・削除</span><br /><a href="11-settings.html">開く</a></figcaption>
+          </figure>
+          <figure>
+            <div class="shot"><iframe src="12-pin.html" title="PINの変更" loading="lazy"></iframe></div>
+            <figcaption><b>12 PINの変更</b><span class="muted small">S16 デモの正解は 123456</span><br /><a href="12-pin.html">開く</a> / <a href="12-pin.html?forced=1">強制変更</a></figcaption>
+          </figure>
+          <figure>
+            <div class="shot"><iframe src="14-sync.html" title="同期の確認" loading="lazy"></iframe></div>
+            <figcaption><b>14 同期の確認</b><span class="muted small">S15 競合した記録の確認</span><br /><a href="14-sync.html">開く</a> / <a href="14-sync.html?state=pending">未送信</a> / <a href="14-sync.html?state=ok">解決済み</a></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <p class="note muted small">
+        フォントは Google Fonts を読み込みます(通信できない場合は、端末の標準の明朝体で表示されます)。
+        ダークの3案の比較は <a href="dark.html">dark.html</a>、デザイン方針は <code>docs/design/デザイン方針.md</code> を参照してください。
+      </p>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#edf3f0" />
+    <title>計測中 | Tsumu Tsumu Timer</title>
+    <link rel="stylesheet" href="assets/theme.css" />
+    <script src="assets/theme.js"></script>
+    <style>
+      /* ==== S04 計測中 / 中断中 ====
+         デモ用URLパラメータ:
+           ?t=秒          開始時点の経過秒数(既定 5025 = 01:23:45)
+           ?state=paused  中断中から始める
+           ?speed=60      時間を60倍速にする
+      */
+
+      .screen {
+        gap: 16px;
+        padding-top: 16px;
+      }
+
+      /* ---------- 状態の切替(240msのクロスフェード) ----------
+         同じ場所に2つの文言を重ね、data-state に合わせて不透明度だけを切り替える */
+      .swap {
+        display: grid;
+      }
+      .swap > [data-for] {
+        grid-area: 1 / 1;
+        opacity: 0;
+        transition: opacity var(--t-move) var(--ease);
+      }
+      .screen[data-state='running'] .swap > [data-for='running'],
+      .screen[data-state='paused'] .swap > [data-for='paused'] {
+        opacity: 1;
+      }
+      .swap--end {
+        justify-items: end;
+      }
+      .swap--center {
+        justify-items: center;
+        text-align: center;
+      }
+
+      /* ---------- 上部 ---------- */
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 44px;
+      }
+      .top-left {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+      }
+      .back {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 44px;
+        height: 44px;
+        margin-left: -12px;
+        color: var(--muted);
+        border-radius: 50%;
+      }
+      .back svg,
+      .memo-toggle svg,
+      .btn svg {
+        flex: none;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .back svg {
+        width: 22px;
+        height: 22px;
+      }
+      .task {
+        font-size: 0.875rem;
+        letter-spacing: 0.06em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .task b {
+        font-family: var(--font-heading);
+        font-weight: 700;
+      }
+      .top .status {
+        position: relative;
+        flex: none;
+        transition: color var(--t-move) var(--ease);
+      }
+
+      /* ---------- 中央: 数字 ---------- */
+      .stage {
+        flex: 1;
+        min-height: 190px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 18px;
+      }
+      .readout {
+        display: grid;
+      }
+      .readout > * {
+        grid-area: 1 / 1;
+      }
+      .timer-xl {
+        white-space: nowrap;
+        transition: color var(--t-move) var(--ease), opacity var(--t-move) var(--ease);
+      }
+      .timer-xl i {
+        font-style: normal;
+        opacity: 0.4;
+      }
+      .screen[data-state='paused'] .timer-xl {
+        color: var(--muted);
+      }
+
+      /* 数字を隠したときの表示。ぼかさず、静かな言葉に置き換える */
+      .veil {
+        display: grid;
+        place-items: center;
+        font-family: var(--font-heading);
+        font-size: 2rem;
+        font-weight: 700;
+        letter-spacing: 0.32em;
+        text-indent: 0.32em; /* 字間の分だけ右に寄る見た目を戻す */
+        color: var(--primary);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity var(--t-move) var(--ease), color var(--t-move) var(--ease);
+      }
+      .screen[data-state='paused'] .veil {
+        color: var(--muted);
+      }
+      .screen[data-hidden='true'] .timer-xl {
+        opacity: 0;
+      }
+      .screen[data-hidden='true'] .veil {
+        opacity: 1;
+      }
+
+      /* 目盛り + ゆっくり動く印(数字を隠しているときだけ見える) */
+      .gauge {
+        position: relative;
+        margin: 0 6px 8px;
+      }
+      .gauge .ticks {
+        transition: opacity var(--t-move) var(--ease);
+      }
+      .screen[data-hidden='true'] .gauge .ticks {
+        opacity: 1;
+      }
+      .gauge-mark {
+        position: absolute;
+        left: 0;
+        bottom: -8px;
+        width: 56px;
+        height: 3px;
+        border-radius: 2px;
+        background: var(--primary);
+        opacity: 0;
+        transition: opacity var(--t-move) var(--ease);
+        animation: sweep 20s ease-in-out infinite alternate;
+      }
+      .screen[data-hidden='true'] .gauge-mark {
+        opacity: 1;
+      }
+      .screen[data-hidden='true'][data-state='paused'] .gauge-mark {
+        opacity: 0.35;
+        animation-play-state: paused;
+      }
+      @keyframes sweep {
+        to {
+          left: calc(100% - 56px);
+        }
+      }
+
+      /* 中断の回数と「数字を隠す」 */
+      .meta {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        font-size: 0.8125rem;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+      }
+      .meta .sep {
+        opacity: 0.6;
+      }
+      .linkbtn {
+        min-height: 44px;
+        padding: 0 8px;
+        font-size: 0.8125rem;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        background: none;
+        border: 0;
+        text-decoration: underline dotted;
+        text-underline-offset: 5px;
+      }
+      .linkbtn:active {
+        color: var(--text);
+      }
+
+      /* ---------- 下部 ---------- */
+      .lower {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      /* メモ(常に表示) */
+      .memo {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding-top: 12px;
+        border-top: 1px dotted var(--line-strong);
+      }
+      .memo textarea.field {
+        min-height: 84px;
+        font-size: 0.9375rem;
+      }
+
+      /* 操作 */
+      .controls {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        padding-top: 4px;
+      }
+      .controls .btn {
+        text-decoration: none;
+      }
+      #toggle {
+        width: 88px;
+        height: 88px;
+        transition: transform var(--t-press) var(--ease), box-shadow var(--t-move) var(--ease),
+          background var(--t-move) var(--ease), color var(--t-move) var(--ease),
+          border-color var(--t-move) var(--ease);
+      }
+      #toggle .swap > [data-for] {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+      }
+      #toggle svg {
+        width: 24px;
+        height: 24px;
+      }
+
+      .foot {
+        padding-bottom: 2px;
+        font-size: 0.8125rem;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        opacity: 0.9;
+      }
+
+      /* 中断のしかたのシート */
+      .sheet h2 {
+        margin: 0;
+      }
+      .sheet-head {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-bottom: 2px;
+      }
+      .opt {
+        flex-direction: column;
+        gap: 2px;
+        min-height: 72px;
+        padding: 10px 16px;
+        text-decoration: none;
+      }
+      .opt small {
+        font-size: 0.8125rem;
+        font-weight: 400;
+        letter-spacing: 0.02em;
+      }
+      .opt:not(.btn--primary) small {
+        color: var(--muted);
+      }
+
+      @media (max-height: 700px) {
+        .stage {
+          min-height: 150px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="poc-stage">
+      <div class="phone">
+        <main class="screen" id="screen" data-state="running" data-hidden="false">
+          <!-- 上部: カテゴリ / タスク名 と 状態 -->
+          <header class="top">
+            <div class="top-left">
+              <a class="back" href="01-home.html" aria-label="ホームへ戻る(計測は続きます)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+              </a>
+              <p class="task"><span class="muted" id="taskCat">勉強</span> <span class="muted">/</span> <b id="taskTitle">宅建</b> <span class="muted" id="taskNo">・3回目</span></p>
+            </div>
+            <div class="status status--running" id="status">
+              <span class="swap swap--end" aria-hidden="true">
+                <span data-for="running">計測中</span>
+                <span data-for="paused">中断中</span>
+              </span>
+              <span class="sr-only" id="statusSr" role="status">計測中</span>
+            </div>
+          </header>
+
+          <!-- 中央: 数字・目盛り・中断の回数 -->
+          <section class="stage" aria-label="経過時間">
+            <div class="readout">
+              <div class="timer-xl" id="time" role="timer" aria-label="経過時間"><span id="hh">00</span><i>:</i><span id="mm">00</span><i>:</i><span id="ss">00</span></div>
+              <div class="veil" aria-hidden="true">
+                <span class="swap">
+                  <span data-for="running">計測中</span>
+                  <span data-for="paused">中断中</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="gauge" aria-hidden="true">
+              <div class="ticks"></div>
+              <div class="gauge-mark"></div>
+            </div>
+
+            <div class="meta">
+              <span id="breaks">中断 0回</span>
+              <span class="sep" aria-hidden="true">·</span>
+              <button type="button" class="linkbtn" id="hideToggle">数字を隠す</button>
+            </div>
+          </section>
+
+          <!-- 下部: メモ・操作・一文 -->
+          <div class="lower">
+            <section class="memo">
+              <label class="label" for="memoText">メモ</label>
+              <textarea class="field" id="memoText" rows="3" placeholder="気づいたこと、ここまで進んだ範囲など"></textarea>
+            </section>
+
+            <div class="controls">
+              <button type="button" class="btn btn--round" id="toggle" aria-label="中断">
+                <span class="swap" aria-hidden="true">
+                  <span data-for="running">
+                    <svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" /></svg>
+                    中断
+                  </span>
+                  <span data-for="paused">
+                    <svg viewBox="0 0 24 24"><path d="M8.5 5.5v13l10-6.5z" /></svg>
+                    再開
+                  </span>
+                </span>
+              </button>
+              <a class="btn btn--ghost btn--sm" id="finishLink" href="03-finish.html">今回はここまで</a>
+            </div>
+
+            <p class="foot">
+              <span class="swap swap--center">
+                <span data-for="running">画面を閉じても、時間は進みます。</span>
+                <span data-for="paused">画面を閉じても、中断中のまま残ります。</span>
+              </span>
+            </p>
+          </div>
+        </main>
+
+        <!-- 中断のしかたを選ぶシート(中断を押したとき) -->
+        <div class="scrim" id="scrim"></div>
+        <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+          <div class="sheet-head">
+            <h2 class="h2" id="sheet-title">中断します</h2>
+            <p class="small muted" id="sheet-sub"></p>
+          </div>
+          <button type="button" class="btn btn--primary btn--block opt" id="opt-pause">
+            一時的に中断
+            <small id="opt-pause-sub"></small>
+          </button>
+          <a class="btn btn--block opt" id="opt-end" href="03-finish.html">
+            今回はここまで
+            <small id="opt-end-sub"></small>
+          </a>
+          <button type="button" class="btn btn--ghost btn--block" id="cancel">キャンセル</button>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        /* ---------- URLパラメータ ---------- */
+        var params = new URLSearchParams(location.search);
+        var t = parseFloat(params.get('t'));
+        if (!isFinite(t) || t < 0) t = 5025; // 既定: 01:23:45
+        var speed = parseFloat(params.get('speed'));
+        if (!isFinite(speed) || speed <= 0) speed = 1;
+        speed = Math.min(speed, 3600);
+
+        /* ---------- 状態 ----------
+           経過時間は、計測を(再)開始した時刻 runStart(Date.now())との差で求める。
+           カウントアップはしない。中断中は acc(中断までの経過)で止まり、
+           再開すると中断していた時間を含まずに進む。 */
+        var running = params.get('state') !== 'paused';
+        var acc = t * 1000; // 中断までに積み上がった経過(ミリ秒)
+        var runStart = Date.now();
+        var breaks = running ? 0 : 1;
+
+        function elapsedMs() {
+          return running ? acc + (Date.now() - runStart) * speed : acc;
+        }
+
+        /* ---------- 要素 ---------- */
+        var $ = function (id) { return document.getElementById(id); };
+        var screenEl = $('screen');
+        var hh = $('hh'), mm = $('mm'), ss = $('ss');
+        var statusEl = $('status'), statusSr = $('statusSr');
+        var toggleBtn = $('toggle');
+        var breaksEl = $('breaks');
+        var hideBtn = $('hideToggle');
+        var sheet = $('sheet'), scrim = $('scrim');
+
+        /* ---------- タスク名と回数(?cat=勉強&title=英語&n=4) ---------- */
+        var cat = (params.get('cat') || '勉強').slice(0, 12);
+        var title = (params.get('title') || '宅建').slice(0, 50);
+        var no = parseInt(params.get('n'), 10);
+        if (!isFinite(no) || no < 1) no = 3;
+        $('taskCat').textContent = cat;
+        $('taskTitle').textContent = title;
+        $('taskNo').textContent = '・' + no + '回目';
+        var finishQuery = '?cat=' + encodeURIComponent(cat) + '&title=' + encodeURIComponent(title) + '&n=' + no;
+        $('finishLink').href = '03-finish.html' + finishQuery;
+        $('opt-end').href = '03-finish.html' + finishQuery;
+        $('sheet-sub').textContent = cat + ' / ' + title + ' ・ ' + no + '回目';
+        $('opt-pause-sub').textContent = no + '回目のまま、あとで続きから再開できます';
+        $('opt-end-sub').textContent = no + '回目を終えて記録します。続きは' + (no + 1) + '回目から';
+
+        /* ---------- 表示 ---------- */
+        function pad(n) { return n < 10 ? '0' + n : String(n); }
+        var lastSec = -1;
+        function render() {
+          var sec = Math.floor(elapsedMs() / 1000);
+          if (sec === lastSec) return;
+          lastSec = sec;
+          hh.textContent = pad(Math.floor(sec / 3600));
+          mm.textContent = pad(Math.floor(sec / 60) % 60);
+          ss.textContent = pad(sec % 60);
+        }
+
+        function applyState() {
+          var s = running ? 'running' : 'paused';
+          screenEl.dataset.state = s;
+          statusEl.className = 'status status--' + s;
+          statusSr.textContent = running ? '計測中' : '中断中';
+          toggleBtn.classList.toggle('btn--primary', !running);
+          toggleBtn.setAttribute('aria-label', running ? '中断' : '再開');
+          breaksEl.textContent = '中断 ' + breaks + '回';
+          document.title = (running ? '計測中' : '中断中') + ' | Tsumu Tsumu Timer';
+        }
+
+        function setRunning(next) {
+          if (next === running) return;
+          if (running) {
+            acc = elapsedMs();
+            running = false;
+            breaks += 1;
+          } else {
+            runStart = Date.now();
+            running = true;
+          }
+          applyState();
+          render();
+        }
+
+        /* 計測中に「中断」を押すと、まず中断のしかたを選ぶ。再開はすぐに再開する */
+        function openSheet() {
+          screenEl.inert = true;
+          scrim.classList.add('is-open');
+          sheet.classList.add('is-open');
+          $('opt-pause').focus({ preventScroll: true });
+        }
+        function closeSheet() {
+          scrim.classList.remove('is-open');
+          sheet.classList.remove('is-open');
+          screenEl.inert = false;
+          toggleBtn.focus({ preventScroll: true });
+        }
+        toggleBtn.addEventListener('click', function () {
+          if (running) openSheet();
+          else setRunning(true);
+        });
+        $('opt-pause').addEventListener('click', function () {
+          setRunning(false); /* 一時的な中断(同じ回のまま)。中断の回数が1増える */
+          closeSheet();
+        });
+        $('cancel').addEventListener('click', closeSheet);
+        scrim.addEventListener('click', closeSheet);
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && sheet.classList.contains('is-open')) closeSheet();
+        });
+
+        /* ---------- 数字を隠す ---------- */
+        var hidden = false;
+        hideBtn.addEventListener('click', function () {
+          hidden = !hidden;
+          screenEl.dataset.hidden = String(hidden);
+          hideBtn.textContent = hidden ? '数字を表示' : '数字を隠す';
+          $('time').setAttribute('aria-hidden', String(hidden));
+        });
+
+        /* ---------- 開始 ---------- */
+        applyState();
+        render();
+        if (params.get('sheet') === '1' && running) openSheet(); /* デモ: 中断のしかたのシートを開いた状態 */
+        // 表示の更新だけを250msごとに行う。時間そのものは Date.now() との差で決まる
+        setInterval(render, 250);
+        document.addEventListener('visibilitychange', render);
+      })();
+    </script>
+  </body>
+</html>

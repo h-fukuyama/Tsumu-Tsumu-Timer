@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#edf3f0" />
+    <title>再開 | Tsumu Tsumu Timer</title>
+    <link rel="stylesheet" href="assets/theme.css" />
+    <script src="assets/theme.js"></script>
+    <style>
+      /* 画面固有のCSS。色は var(--...) のみ。
+         ==== S03 再開 ====
+         1. 途中のタスクを選ぶ(タップするとすぐに確認へ)
+         2. 確認: 中断中の回があれば「続きから再開」か「新しい回を始める」。なければ「新しい回を始める」だけ
+         デモ用URLパラメータ: ?pick=英語(確認から始める) */
+      .screen {
+        overflow-x: hidden;
+      }
+
+      .step {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        flex: 1;
+      }
+      .step[hidden] {
+        display: none;
+      }
+      .step h1:focus {
+        outline: none;
+      }
+
+      /* ステップの切替: 240msのやわらかいスライド+フェード(reduced-motionは共通CSSで無効) */
+      .step.in-fwd {
+        animation: step-in-fwd var(--t-move) var(--ease) both;
+      }
+      .step.in-back {
+        animation: step-in-back var(--t-move) var(--ease) both;
+      }
+      @keyframes step-in-fwd {
+        from {
+          opacity: 0;
+          transform: translateX(22px);
+        }
+      }
+      @keyframes step-in-back {
+        from {
+          opacity: 0;
+          transform: translateX(-22px);
+        }
+      }
+
+      /* 上部の行(戻る) */
+      .topbar {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        margin-top: -8px;
+      }
+      .back {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 44px;
+        padding: 0 12px 0 0;
+        margin-left: -4px;
+        font-size: 0.9375rem;
+        color: var(--muted);
+        text-decoration: none;
+        background: none;
+        border: 0;
+      }
+      .back svg {
+        width: 20px;
+        height: 20px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* ---------- 1. 途中のタスクの一覧(行全体がボタン) ---------- */
+      .choices {
+        display: flex;
+        flex-direction: column;
+      }
+      .choice {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 76px;
+        padding: 14px 4px 14px 0;
+        font: inherit;
+        color: var(--text);
+        text-align: left;
+        background: transparent;
+        border: 0;
+        border-bottom: 1px dotted var(--line-strong);
+        border-radius: 0;
+      }
+      .choice:last-child {
+        border-bottom-color: transparent;
+      }
+      .choice:active .h2 {
+        color: var(--primary);
+      }
+      .choice:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+      }
+      .choice .body {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        flex: 1;
+        min-width: 0;
+      }
+      .choice .status {
+        margin-top: 2px;
+        font-size: 0.8125rem;
+      }
+      .choice > svg {
+        flex: none;
+        width: 20px;
+        height: 20px;
+        stroke: var(--muted);
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* ---------- 2. 確認 ---------- */
+      .head {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .head .h1 {
+        overflow-wrap: anywhere;
+      }
+      .head .status {
+        margin-top: 6px;
+      }
+      .head .status[hidden] {
+        display: none;
+      }
+      .rows > li {
+        padding: 12px 0;
+      }
+      .rows > li > span:last-child {
+        text-align: right;
+      }
+      .rows .val {
+        font-size: 1.125rem;
+      }
+      .rows .val.lg {
+        font-size: 1.75rem;
+        line-height: 1.2;
+      }
+      .options {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: auto;
+        padding-top: 8px;
+      }
+      a.btn {
+        text-decoration: none;
+      }
+      .opt {
+        flex-direction: column;
+        gap: 2px;
+        min-height: 72px;
+        padding: 10px 16px;
+      }
+      .opt small {
+        font-size: 0.8125rem;
+        font-weight: 400;
+        letter-spacing: 0.02em;
+      }
+      .opt:not(.btn--primary) small {
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="poc-stage">
+      <div class="phone">
+        <main class="screen" id="screen">
+          <!-- ===== 1. 途中のタスクを選ぶ ===== -->
+          <section class="step" id="step-list" aria-labelledby="t1">
+            <div class="topbar">
+              <a class="back" href="01-home.html">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
+                戻る
+              </a>
+            </div>
+            <h1 class="h1" id="t1" tabindex="-1">再開</h1>
+            <div class="choices" id="choices"></div>
+          </section>
+
+          <!-- ===== 2. 確認(どう始めるか) ===== -->
+          <section class="step" id="step-confirm" aria-labelledby="t2" hidden>
+            <div class="topbar">
+              <button type="button" class="back" id="back-list">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
+                戻る
+              </button>
+            </div>
+
+            <div class="head">
+              <span class="label" id="c-cat"></span>
+              <h1 class="h1" id="t2" tabindex="-1"></h1>
+              <span class="status status--paused" id="c-status" hidden></span>
+            </div>
+
+            <div class="card">
+              <ul class="list rows">
+                <li>
+                  <span class="grow muted">合計時間</span>
+                  <span class="num val lg" id="c-total"></span>
+                </li>
+                <li>
+                  <span class="grow muted">回数</span>
+                  <span class="num val" id="c-count"></span>
+                </li>
+                <li>
+                  <span class="grow muted">最終</span>
+                  <span class="num val" id="c-last"></span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="options" id="options"></div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        /* サンプルデータ。paused は「中断中の回」(その時点の時間) */
+        var THEMES = [
+          { cat: '勉強', title: '英語', total: '12:05:00', n: 4, last: '12/6', paused: { text: '1:05:00', sec: 3900 } },
+          { cat: '読書', title: '吾輩は猫である', total: '1:30:00', n: 1, last: '12/1' },
+          { cat: '読書', title: '三四郎', total: '5:45:00', n: 3, last: '11/29' },
+          { cat: '勉強', title: '宅建', total: '6:20:00', n: 2, last: '11/30' }
+        ];
+
+        var panels = { list: document.getElementById('step-list'), confirm: document.getElementById('step-confirm') };
+        var screen = document.getElementById('screen');
+        var choices = document.getElementById('choices');
+        var options = document.getElementById('options');
+        var current = null;
+
+        function el(tag, cls, text) {
+          var e = document.createElement(tag);
+          if (cls) e.className = cls;
+          if (text != null) e.textContent = text;
+          return e;
+        }
+        function numSpan(text) {
+          return el('span', 'num', text);
+        }
+        function timerUrl(t, n, sec) {
+          return '02-timer.html?cat=' + encodeURIComponent(t.cat) + '&title=' + encodeURIComponent(t.title) + '&n=' + n + '&t=' + sec;
+        }
+
+        /* ---------- 一覧(タップするとすぐ確認へ) ---------- */
+        THEMES.forEach(function (t, i) {
+          var b = el('button', 'choice');
+          b.type = 'button';
+          var body = el('span', 'body');
+          body.appendChild(el('span', 'h2 ellipsis', t.cat + ' / ' + t.title));
+          var meta = el('span', 'small muted');
+          meta.appendChild(document.createTextNode('合計 '));
+          meta.appendChild(numSpan(t.total));
+          meta.appendChild(document.createTextNode(' ・ ' + t.n + '回 ・ 最終 '));
+          meta.appendChild(numSpan(t.last));
+          body.appendChild(meta);
+          if (t.paused) body.appendChild(el('span', 'status status--paused', '中断中'));
+          b.appendChild(body);
+          b.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>');
+          b.addEventListener('click', function () {
+            openConfirm(t, 'fwd');
+          });
+          choices.appendChild(b);
+        });
+
+        /* ---------- 確認 ---------- */
+        function option(primary, title, sub, href) {
+          var a = el('a', 'btn btn--block opt' + (primary ? ' btn--primary' : ''));
+          a.href = href;
+          a.appendChild(document.createTextNode(title));
+          var s = el('small');
+          s.innerHTML = sub; /* 固定の文言と数字だけ */
+          a.appendChild(s);
+          return a;
+        }
+
+        function openConfirm(t, dir) {
+          current = t;
+          document.getElementById('c-cat').textContent = t.cat;
+          document.getElementById('t2').textContent = t.title;
+          document.getElementById('c-total').textContent = t.total;
+          document.getElementById('c-count').textContent = t.n + '回';
+          document.getElementById('c-last').textContent = t.last;
+
+          var status = document.getElementById('c-status');
+          status.hidden = !t.paused;
+          if (t.paused) status.textContent = t.n + '回目が中断中';
+
+          options.textContent = '';
+          var next = t.n + 1;
+          if (t.paused) {
+            options.appendChild(
+              option(true, '中断したところから再開', t.n + '回目を <span class="num">' + t.paused.text + '</span> から再開します', timerUrl(t, t.n, t.paused.sec))
+            );
+          }
+          options.appendChild(
+            option(!t.paused, '新しい回を始める', next + '回目を <span class="num">0:00:00</span> から開始します', timerUrl(t, next, 0))
+          );
+          show('confirm', dir);
+        }
+
+        /* ---------- ステップの切替 ---------- */
+        function show(name, dir) {
+          Object.keys(panels).forEach(function (k) {
+            panels[k].hidden = k !== name;
+            panels[k].classList.remove('in-fwd', 'in-back');
+          });
+          var cur = panels[name];
+          if (dir) {
+            void cur.offsetWidth; /* アニメーションを再始動 */
+            cur.classList.add(dir === 'back' ? 'in-back' : 'in-fwd');
+          }
+          screen.scrollTop = 0;
+          var h = cur.querySelector('h1');
+          if (h && dir) h.focus({ preventScroll: true });
+        }
+
+        document.getElementById('back-list').addEventListener('click', function () {
+          show('list', 'back');
+        });
+
+        /* ?pick=英語 で、そのタスクの確認から始める(?sheet=1 も同じ) */
+        var pick = null;
+        try {
+          pick = new URLSearchParams(location.search).get('pick');
+        } catch (err) {}
+        if (pick) {
+          THEMES.forEach(function (t) {
+            if (t.title === pick) openConfirm(t, null);
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>

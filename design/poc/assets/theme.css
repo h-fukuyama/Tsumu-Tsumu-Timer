@@ -1,0 +1,803 @@
+/* ==========================================================================
+   自己研鑽タイマー デザインPoC 共通テーマ
+   コンセプト: デジタルデトックス / 集中・クール・レトロ・シンプル / 淡い色
+   - 配色3案(data-theme: mint | cafe | indigo) × ライト/ダーク(data-mode)
+   - フォント2案(data-font: keiki | kosho)
+   - 切替は theme.js が行う。画面側では var(--...) だけを使うこと(色の直書き禁止)
+   ========================================================================== */
+
+/* ---------- 配色(既定: mint / light) ---------- */
+:root,
+[data-theme='mint'] {
+  --bg: #edf3f0;
+  --card: #f8fbf9;
+  --text: #23302d;
+  --muted: #53695f;
+  --primary: #2d6a62;
+  --on-primary: #ffffff;
+  --danger: #a8423a;
+  --line: #c9d9d2; /* 装飾の罫線(淡い) */
+  --line-strong: #6f8a81; /* 入力枠など、境界が情報になる線(3:1目安) */
+  --tint: #d3e8e0; /* 淡い面(チップ、グラフの棒、アイコンの背景) */
+  --grain: 0.05; /* 紙のざらつきの濃さ */
+}
+[data-theme='mint'][data-mode='dark'] {
+  --bg: #141c1a;
+  --card: #1d2724;
+  --text: #dde9e4;
+  --muted: #8fa79f;
+  --primary: #8ccfc3;
+  --on-primary: #0f2421;
+  --danger: #f0958b;
+  --line: #31403b;
+  --line-strong: #5f7a71;
+  --tint: #26403a;
+  --grain: 0.02;
+}
+
+[data-theme='cafe'] {
+  --bg: #f6f0e4;
+  --card: #fcf8ef;
+  --text: #3b332b;
+  --muted: #6b5f52;
+  --primary: #8a4a38;
+  --on-primary: #ffffff;
+  --danger: #a3362b;
+  --line: #ddd2be;
+  --line-strong: #8f8269;
+  --tint: #eadcc3;
+  --grain: 0.06;
+}
+[data-theme='cafe'][data-mode='dark'] {
+  --bg: #1f1a16;
+  --card: #2a241e;
+  --text: #ede4d3;
+  --muted: #a89c88;
+  --primary: #d9a38e;
+  --on-primary: #2a1a12;
+  --danger: #ee9084;
+  --line: #3d3429;
+  --line-strong: #7a6e5e;
+  --tint: #3a2f24;
+  --grain: 0.02;
+}
+
+[data-theme='indigo'] {
+  --bg: #eef0f5;
+  --card: #f9f9fc;
+  --text: #25283a;
+  --muted: #585e78;
+  --primary: #44558f;
+  --on-primary: #ffffff;
+  --danger: #a6433d;
+  --line: #d0d5e3;
+  --line-strong: #7a82a0;
+  --tint: #d6dcf0;
+  --grain: 0.04;
+}
+[data-theme='indigo'][data-mode='dark'] {
+  --bg: #171a24;
+  --card: #20243a;
+  --text: #e2e5f0;
+  --muted: #9aa0b8;
+  --primary: #a9b7f0;
+  --on-primary: #161b33;
+  --danger: #f29c94;
+  --line: #353b52;
+  --line-strong: #5e6584;
+  --tint: #2b3352;
+  --grain: 0.02;
+}
+
+/* ---------- フォント(既定: keiki) ---------- */
+:root,
+[data-font='keiki'] {
+  --font-heading: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Noto Sans JP', sans-serif;
+  --font-body: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Yu Gothic UI', 'Noto Sans JP', sans-serif;
+  --font-num: 'Share Tech Mono', 'SF Mono', ui-monospace, Consolas, monospace;
+}
+[data-font='kosho'] {
+  --font-heading: 'Zen Old Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --font-body: 'Klee One', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --font-num: 'Courier Prime', 'Courier New', ui-monospace, monospace;
+}
+
+/* ---------- 寸法・動き ---------- */
+:root {
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --gap: 12px;
+  --pad: 20px; /* 画面の左右の余白 */
+  --tap: 52px; /* ボタンの高さ(44px以上) */
+  --t-press: 120ms; /* 押したときの反応 */
+  --t-move: 240ms; /* 画面や状態の切り替え */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  color-scheme: light;
+}
+[data-mode='dark'] {
+  color-scheme: dark;
+}
+
+/* ---------- ベース ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  transition: background var(--t-move) var(--ease), color var(--t-move) var(--ease);
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+a {
+  color: var(--primary);
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ---------- 画面の枠(デスクトップでは中央にスマホ幅で表示) ---------- */
+.poc-stage {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.phone {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  overflow: hidden;
+  isolation: isolate;
+}
+@media (min-width: 560px) {
+  .poc-stage {
+    padding: 24px 0;
+  }
+  .phone {
+    height: 812px;
+    max-height: calc(100vh - 48px);
+    border: 1px solid var(--line-strong);
+    border-radius: 36px;
+    box-shadow: 0 1px 0 var(--line), 0 24px 48px -24px rgba(0, 0, 0, 0.25);
+  }
+}
+/* 紙のざらつき(SVGノイズ。背景にだけ薄く敷く。入力欄・数字の背面には敷かない) */
+.phone::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--grain);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+}
+.screen {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 28px var(--pad) 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.screen--center {
+  justify-content: center;
+}
+
+/* ---------- 文字 ---------- */
+.h1 {
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+}
+.h2 {
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.label {
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 0.875rem;
+}
+/* 数字は等幅で、桁が動いてもぶれない */
+.num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+.timer-xl {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(3.25rem, 17vw, 4.25rem);
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-align: center;
+}
+
+/* ---------- ボタン ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--tap);
+  padding: 0 22px;
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  background: var(--card);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-md);
+  transition: transform var(--t-press) var(--ease), box-shadow var(--t-press) var(--ease),
+    background var(--t-press) var(--ease);
+}
+.btn:active {
+  transform: translateY(2px);
+}
+.btn--primary {
+  color: var(--on-primary);
+  background: var(--primary);
+  border-color: var(--primary);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--primary) 62%, #000);
+}
+.btn--primary:active {
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--primary) 62%, #000);
+}
+.btn--ghost {
+  background: transparent;
+}
+.btn--danger {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: transparent;
+}
+.btn--block {
+  width: 100%;
+}
+.btn--sm {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 0.9375rem;
+}
+.btn--round {
+  width: 76px;
+  height: 76px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.8125rem;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---------- 面 ---------- */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 16px 18px;
+}
+.card--tint {
+  background: var(--tint);
+  border-color: transparent;
+}
+/* ベント: 大きさの違うカードを2列に並べる */
+.bento {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap);
+}
+.span-2 {
+  grid-column: span 2;
+}
+
+/* セクション見出し: 小さなラベル + 細い線 + 短い太線 */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+}
+.section-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line-strong);
+  opacity: 0.45;
+}
+
+/* ---------- 状態 ---------- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 12px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--tint);
+  border-radius: 999px;
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.status::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.status--running {
+  color: var(--primary);
+}
+.status--paused {
+  color: var(--danger);
+}
+.status--hold {
+  color: var(--muted);
+}
+.status--done {
+  color: var(--text);
+}
+/* 計測中だけ、ゆっくり呼吸する点(reduced-motion では止める) */
+.status--running::before {
+  animation: breathe 2.8s ease-in-out infinite;
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* 完了のスタンプ(1画面に1〜2個まで) */
+.stamp {
+  display: inline-block;
+  padding: 4px 16px;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--danger);
+  border: 2px solid var(--danger);
+  border-radius: 6px;
+  transform: rotate(-4deg);
+  mix-blend-mode: multiply;
+  opacity: 0.9;
+}
+[data-mode='dark'] .stamp {
+  mix-blend-mode: normal;
+}
+
+/* 計器風の目盛り(装飾。1画面に1か所まで) */
+.ticks {
+  height: 14px;
+  background-image: repeating-linear-gradient(to right, var(--line-strong) 0 1px, transparent 1px 8px),
+    repeating-linear-gradient(to right, var(--line-strong) 0 1.5px, transparent 1.5px 40px);
+  background-size: 100% 6px, 100% 14px;
+  background-repeat: no-repeat;
+  background-position: left bottom, left bottom;
+  opacity: 0.7;
+}
+
+/* ---------- リスト(点線の罫線) ---------- */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.list > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px dotted var(--line-strong);
+}
+.list > li:last-child {
+  border-bottom: 0;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.ellipsis {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--tint);
+  border-radius: 50%;
+}
+
+/* ---------- 入力 ---------- */
+.field {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 16px;
+  color: var(--text);
+  background: var(--card);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-md);
+}
+textarea.field {
+  padding: 12px 16px;
+  min-height: 96px;
+  resize: none;
+  line-height: 1.7;
+}
+.field::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+/* PIN入力 */
+.pin-dots {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+.pin-dots i {
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+  transition: background var(--t-press) var(--ease);
+}
+.pin-dots i.on {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.keypad button {
+  height: 60px;
+  font-family: var(--font-num);
+  font-size: 1.5rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  transition: background var(--t-press) var(--ease), transform var(--t-press) var(--ease);
+}
+.keypad button:active {
+  background: var(--tint);
+  transform: translateY(1px);
+}
+
+/* ---------- 下部タブ ---------- */
+.tabbar {
+  display: flex;
+  padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+  background: var(--card);
+  border-top: 1px solid var(--line);
+}
+.tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 52px;
+  padding-top: 6px;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  border-top: 2px solid transparent;
+}
+.tab svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tab.is-active {
+  color: var(--primary);
+  font-weight: 700;
+  border-top-color: var(--primary);
+}
+
+/* ---------- 補助 ---------- */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+.cluster {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+}
+.between {
+  justify-content: space-between;
+}
+.center {
+  text-align: center;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- シート・ダイアログ・スイッチ・切替(共通部品) ----------
+   .phone の中に置く(position: absolute)。開閉は .is-open を付け外しする */
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(4, 5, 9, 0.58);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-move) var(--ease);
+}
+.scrim.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 31;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px var(--pad) calc(22px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  border-top: 1px solid var(--line);
+  border-radius: 24px 24px 0 0;
+  transform: translateY(105%);
+  visibility: hidden;
+  transition: transform var(--t-move) var(--ease), visibility 0s linear var(--t-move);
+}
+.sheet.is-open {
+  transform: none;
+  visibility: visible;
+  transition-delay: 0s;
+}
+/* シートの上端の取っ手 */
+.sheet::before {
+  content: '';
+  align-self: center;
+  width: 36px;
+  height: 4px;
+  margin-top: -12px;
+  border-radius: 2px;
+  background: var(--line-strong);
+  opacity: 0.6;
+}
+.dialog {
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  top: 50%;
+  z-index: 31;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 20px 20px;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  transform: translateY(-46%);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--t-move) var(--ease), transform var(--t-move) var(--ease),
+    visibility 0s linear var(--t-move);
+}
+.dialog.is-open {
+  transform: translateY(-50%);
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+/* スイッチ(<button role="switch" aria-checked="true|false" class="switch">) */
+.switch {
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 32px;
+  padding: 0;
+  background: var(--tint);
+  border: 1.5px solid var(--line-strong);
+  border-radius: 999px;
+  transition: background var(--t-press) var(--ease), border-color var(--t-press) var(--ease);
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform var(--t-move) var(--ease), background var(--t-press) var(--ease);
+}
+.switch[aria-checked='true'] {
+  background: var(--tint);
+  border-color: var(--primary);
+}
+.switch[aria-checked='true']::after {
+  transform: translateX(24px);
+  background: var(--primary);
+}
+
+/* 切替(セグメント。<div class="segmented"><button aria-pressed="true">…) */
+.segmented {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--tint);
+  border-radius: 999px;
+}
+.segmented button {
+  flex: 1;
+  min-height: 44px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  transition: background var(--t-press) var(--ease), color var(--t-press) var(--ease);
+}
+.segmented button[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--card);
+  border-color: var(--line-strong);
+}
+
+/* 小さな通知(操作の結果を静かに知らせる) */
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 84px;
+  z-index: 32;
+  max-width: calc(100% - 2 * var(--pad));
+  padding: 10px 18px;
+  font-size: 0.875rem;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  transform: translate(-50%, 8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-move) var(--ease), transform var(--t-move) var(--ease);
+}
+.toast.is-open {
+  transform: translate(-50%, 0);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- PoC用の切替パネル(画面の外側に表示。実装には含めない) ---------- */
+.poc-switcher {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 50;
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  font-family: system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+}
+.poc-switcher b {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.poc-switcher .seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.poc-switcher button {
+  padding: 4px 10px;
+  font-size: 12px;
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+}
+.poc-switcher button[aria-pressed='true'] {
+  color: var(--on-primary);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+@media (min-width: 860px) {
+  .poc-switcher {
+    display: flex;
+  }
+}

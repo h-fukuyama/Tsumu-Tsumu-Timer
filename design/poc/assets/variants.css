@@ -1,0 +1,254 @@
+/* ==========================================================================
+   ダークの3パターン(配色=古書 / フォント=古書 / モード=ダーク の上に重ねる)
+   「もう少し落として、透明感を上げる」
+     落とす: 背景をより深く、文字を少し柔らかく、面どうしの差を小さく
+     透明感: 面を半透明にし、細い光の線(ヘアライン)と、ほのかな光で奥行きを出す
+   - data-variant="a" 深藍(ふかあい): 平らな深い藍。半透明の面と細い線だけ。ぼかし・グラデーションなし
+   - data-variant="b" 薄明(はくめい): ほのかな光の層、すりガラス風の面。透明感が最も強い
+   - data-variant="c" 硝子墨(がらすずみ): 面を塗らず線だけ。生成り色の文字。紙とインクの雰囲気
+   - data-variant="none" は現行のダーク(比較用)
+   構造(HTML)は変えず、色・面・線・光だけを上書きする。色の直書きはこのファイルだけで行う。
+   ========================================================================== */
+
+/* ---------- A 深藍 ---------- */
+[data-theme='indigo'][data-mode='dark'][data-variant='a'] {
+  --bg: #0c0e16;
+  --card: rgba(170, 182, 255, 0.055);
+  --text: #d9dcea;
+  --muted: #8a91ab;
+  --primary: #9daee8;
+  --on-primary: #0e1226;
+  --danger: #e7938b;
+  --line: rgba(190, 200, 255, 0.1);
+  --line-strong: rgba(190, 200, 255, 0.45);
+  --tint: rgba(157, 174, 232, 0.14);
+  --grain: 0.015;
+
+  --v-phone-bg: #0c0e16;
+  --v-card-bg: rgba(170, 182, 255, 0.055);
+  --v-card-line: rgba(190, 200, 255, 0.12);
+  --v-card-shadow: none;
+  --v-blur: none;
+  --v-rule: rgba(190, 200, 255, 0.26);
+  --v-tile-bg: rgba(157, 174, 232, 0.16);
+  --v-tile-line: rgba(157, 174, 232, 0.42);
+  --v-tile-fg: #e4e8f8;
+  --v-tile-shadow: none;
+  --v-tile-icon-line: rgba(228, 232, 248, 0.6);
+  --v-icon-bg: rgba(255, 255, 255, 0.07);
+  --v-btn-bg: rgba(170, 182, 255, 0.06);
+  --v-btn-primary-bg: rgba(157, 174, 232, 0.18);
+  --v-btn-primary-line: rgba(157, 174, 232, 0.5);
+  --v-btn-primary-fg: #c9d4fa;
+  --v-btn-primary-shadow: none;
+  --v-tab-bg: #0e1019;
+  --v-tab-blur: none;
+  --v-sheet-bg: rgba(16, 19, 30, 0.95);
+  --v-sheet-blur: none;
+  --v-digit-glow: none;
+  --v-dot-glow: none;
+  --v-frame: rgba(190, 200, 255, 0.16);
+}
+
+/* ---------- B 薄明 ---------- */
+[data-theme='indigo'][data-mode='dark'][data-variant='b'] {
+  --bg: #090b12;
+  --card: rgba(255, 255, 255, 0.05);
+  --text: #dcdfee;
+  --muted: #8e95b0;
+  --primary: #a5b4f0;
+  --on-primary: #0e1226;
+  --danger: #ec9a92;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(200, 210, 255, 0.46);
+  --tint: rgba(150, 168, 245, 0.16);
+  --grain: 0.012;
+
+  --v-phone-bg: radial-gradient(120% 52% at 50% -6%, rgba(104, 126, 255, 0.24), transparent 62%),
+    radial-gradient(80% 36% at 105% 102%, rgba(132, 104, 214, 0.14), transparent 60%), #090b12;
+  --v-card-bg: rgba(255, 255, 255, 0.05);
+  --v-card-line: rgba(255, 255, 255, 0.1);
+  --v-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 28px -14px rgba(0, 0, 0, 0.6);
+  --v-blur: blur(16px) saturate(1.2);
+  --v-rule: rgba(200, 210, 255, 0.24);
+  --v-tile-bg: linear-gradient(155deg, rgba(150, 170, 255, 0.36), rgba(112, 132, 235, 0.14));
+  --v-tile-line: rgba(196, 208, 255, 0.42);
+  --v-tile-fg: #f2f4ff;
+  --v-tile-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 14px 30px -16px rgba(104, 126, 255, 0.6);
+  --v-tile-icon-line: rgba(242, 244, 255, 0.7);
+  --v-icon-bg: rgba(255, 255, 255, 0.08);
+  --v-btn-bg: rgba(255, 255, 255, 0.05);
+  --v-btn-primary-bg: linear-gradient(160deg, rgba(150, 170, 255, 0.38), rgba(112, 132, 235, 0.18));
+  --v-btn-primary-line: rgba(196, 208, 255, 0.5);
+  --v-btn-primary-fg: #f2f4ff;
+  --v-btn-primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 10px 22px -12px rgba(104, 126, 255, 0.6);
+  --v-tab-bg: rgba(12, 14, 24, 0.55);
+  --v-tab-blur: blur(18px) saturate(1.2);
+  --v-sheet-bg: rgba(18, 21, 36, 0.78);
+  --v-sheet-blur: blur(22px) saturate(1.2);
+  --v-digit-glow: 0 0 30px rgba(150, 170, 255, 0.38);
+  --v-dot-glow: 0 0 10px currentColor;
+  --v-frame: rgba(200, 210, 255, 0.18);
+}
+
+/* ---------- C 硝子墨 ---------- */
+[data-theme='indigo'][data-mode='dark'][data-variant='c'] {
+  --bg: #0b0c12;
+  --card: transparent;
+  --text: #e3decf;
+  --muted: #9b9787;
+  --primary: #b8c2ee;
+  --on-primary: #0e1226;
+  --danger: #e3958b;
+  --line: rgba(227, 222, 207, 0.12);
+  --line-strong: rgba(227, 222, 207, 0.42);
+  --tint: rgba(184, 194, 238, 0.12);
+  --grain: 0.02;
+
+  --v-phone-bg: radial-gradient(90% 40% at 50% 0%, rgba(184, 194, 238, 0.07), transparent 70%), #0b0c12;
+  --v-card-bg: transparent;
+  --v-card-line: rgba(227, 222, 207, 0.15);
+  --v-card-shadow: none;
+  --v-blur: none;
+  --v-rule: rgba(227, 222, 207, 0.24);
+  --v-tile-bg: radial-gradient(130% 100% at 15% 0%, rgba(160, 176, 240, 0.17), transparent 68%);
+  --v-tile-line: rgba(184, 194, 238, 0.6);
+  --v-tile-fg: #e3decf;
+  --v-tile-shadow: inset 0 1px 0 rgba(227, 222, 207, 0.09);
+  --v-tile-icon-line: rgba(227, 222, 207, 0.55);
+  --v-icon-bg: transparent;
+  --v-btn-bg: transparent;
+  --v-btn-primary-bg: radial-gradient(120% 100% at 30% 0%, rgba(160, 176, 240, 0.22), rgba(184, 194, 238, 0.06) 75%);
+  --v-btn-primary-line: rgba(184, 194, 238, 0.6);
+  --v-btn-primary-fg: #d8def8;
+  --v-btn-primary-shadow: inset 0 1px 0 rgba(227, 222, 207, 0.1);
+  --v-tab-bg: #0b0c12;
+  --v-tab-blur: none;
+  --v-sheet-bg: rgba(11, 12, 18, 0.94);
+  --v-sheet-blur: none;
+  --v-digit-glow: 0 0 22px rgba(227, 222, 207, 0.2);
+  --v-dot-glow: 0 0 8px currentColor;
+  --v-frame: rgba(227, 222, 207, 0.16);
+}
+
+/* ==========================================================================
+   共通の上書き(a・b・c のどれかのとき)。値は上の --v-* を参照する
+   ========================================================================== */
+:root[data-theme='indigo'][data-mode='dark']:is([data-variant='a'], [data-variant='b'], [data-variant='c']) {
+  /* 画面の背景 */
+  & .phone {
+    background: var(--v-phone-bg);
+  }
+
+  /* 面(カード) */
+  & .card {
+    background: var(--v-card-bg);
+    border-color: var(--v-card-line);
+    box-shadow: var(--v-card-shadow);
+    -webkit-backdrop-filter: var(--v-blur);
+    backdrop-filter: var(--v-blur);
+  }
+  & .card--tint {
+    background: var(--tint);
+  }
+
+  /* ホームの入口カード */
+  & .tile--primary {
+    color: var(--v-tile-fg);
+    background: var(--v-tile-bg);
+    border: 1px solid var(--v-tile-line);
+    box-shadow: var(--v-tile-shadow);
+  }
+  & .tile--primary:active {
+    box-shadow: var(--v-tile-shadow);
+  }
+  & .tile--primary .tile-icon {
+    border-color: var(--v-tile-icon-line);
+  }
+  & .tile--tint .tile-icon {
+    background: var(--v-icon-bg);
+    border: 1px solid transparent;
+  }
+
+  /* ボタン */
+  & .btn {
+    background: var(--v-btn-bg);
+    border-color: var(--line-strong);
+  }
+  & .btn--ghost {
+    background: transparent;
+  }
+  & .btn--danger {
+    background: transparent;
+    border-color: var(--danger);
+  }
+  & .btn--primary {
+    color: var(--v-btn-primary-fg);
+    background: var(--v-btn-primary-bg);
+    border-color: var(--v-btn-primary-line);
+    box-shadow: var(--v-btn-primary-shadow);
+  }
+  & .btn--primary:active {
+    box-shadow: none;
+  }
+
+  /* 入力 */
+  & .field {
+    background: var(--v-btn-bg);
+  }
+
+  /* シート・ダイアログ・通知(すりガラス風) */
+  & .sheet,
+  & .dialog,
+  & .toast {
+    background: var(--v-sheet-bg);
+    border-color: var(--v-card-line);
+    box-shadow: var(--v-card-shadow);
+    -webkit-backdrop-filter: var(--v-sheet-blur);
+    backdrop-filter: var(--v-sheet-blur);
+  }
+  & .segmented button[aria-pressed='true'] {
+    background: var(--v-card-bg);
+    border-color: var(--v-card-line);
+  }
+
+  /* 罫線 */
+  & .list > li {
+    border-bottom-color: var(--v-rule);
+  }
+  & .memo {
+    border-top-color: var(--v-rule);
+  }
+  & .section-title::after {
+    background: var(--v-rule);
+    opacity: 1;
+  }
+
+  /* 下部タブ */
+  & .tabbar {
+    background: var(--v-tab-bg);
+    border-top-color: var(--v-card-line);
+    -webkit-backdrop-filter: var(--v-tab-blur);
+    backdrop-filter: var(--v-tab-blur);
+  }
+
+  /* 数字と状態に、ほのかな光 */
+  & .timer-xl,
+  & .today-total .digit {
+    text-shadow: var(--v-digit-glow);
+  }
+  & .screen[data-state='paused'] .timer-xl {
+    text-shadow: none;
+  }
+  & .status--running::before {
+    box-shadow: var(--v-dot-glow);
+  }
+}
+
+/* デスクトップで見るときの、スマホの枠 */
+@media (min-width: 560px) {
+  :root[data-theme='indigo'][data-mode='dark']:is([data-variant='a'], [data-variant='b'], [data-variant='c']) .phone {
+    border-color: var(--v-frame);
+    box-shadow: 0 28px 64px -28px rgba(0, 0, 0, 0.85);
+  }
+}

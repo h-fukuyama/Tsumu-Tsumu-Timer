@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#edf3f0" />
+    <title>みんな | Tsumu Tsumu Timer</title>
+    <link rel="stylesheet" href="assets/theme.css" />
+    <script src="assets/theme.js"></script>
+    <style>
+      /* 画面固有のCSS。色は var(--...) のみ。 */
+
+      /* 一覧と詳細を重ねて、240msでスライドさせる */
+      .views {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        inset: 0;
+        transition: transform var(--t-move) var(--ease), opacity var(--t-move) var(--ease),
+          visibility 0s linear 0s;
+      }
+      .view--detail {
+        transform: translateX(100%);
+        opacity: 0;
+        visibility: hidden;
+        transition: transform var(--t-move) var(--ease), opacity var(--t-move) var(--ease),
+          visibility 0s linear var(--t-move);
+      }
+      .views.is-detail .view--list {
+        transform: translateX(-28%);
+        opacity: 0;
+        visibility: hidden;
+        transition: transform var(--t-move) var(--ease), opacity var(--t-move) var(--ease),
+          visibility 0s linear var(--t-move);
+      }
+      .views.is-detail .view--detail {
+        transform: translateX(0);
+        opacity: 1;
+        visibility: visible;
+        transition: transform var(--t-move) var(--ease), opacity var(--t-move) var(--ease),
+          visibility 0s linear 0s;
+      }
+      .views.no-anim .view,
+      .views.no-anim .view * {
+        transition: none !important;
+      }
+
+      /* ---------- 一覧 ---------- */
+      .users > li {
+        padding: 0;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 72px;
+        padding: 14px 0;
+        text-align: left;
+        color: inherit;
+        background: transparent;
+        border: 0;
+        border-radius: var(--r-sm);
+        transition: background var(--t-press) var(--ease);
+      }
+      .row:active {
+        background: var(--tint);
+      }
+      .row .chev {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        stroke: var(--muted);
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .row-name {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        font-weight: 700;
+      }
+      .row-meta {
+        font-size: 0.8125rem;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+      .empty {
+        padding: 32px 0;
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.9375rem;
+      }
+
+      /* ---------- 詳細 ---------- */
+      .back {
+        align-self: flex-start;
+        margin-left: -8px;
+        padding: 0 12px 0 6px;
+        border-color: transparent;
+        color: var(--muted);
+      }
+      .back svg {
+        width: 18px;
+        height: 18px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .profile {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .avatar--lg {
+        width: 72px;
+        height: 72px;
+        font-size: 1.75rem;
+      }
+      .total {
+        font-size: 2.5rem;
+        line-height: 1.2;
+      }
+      .total .unit,
+      .cat-time .unit {
+        font-family: var(--font-body);
+        font-size: 0.875rem;
+        color: var(--muted);
+        margin: 0 2px;
+      }
+      .cat {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .cat + .cat {
+        margin-top: 16px;
+      }
+      .cat-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+      }
+      .cat-time {
+        font-size: 1.125rem;
+      }
+      .bar {
+        height: 6px;
+        background: var(--tint);
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .bar > i {
+        display: block;
+        height: 100%;
+        width: 0;
+        background: var(--primary);
+        border-radius: 999px;
+        transition: width var(--t-move) var(--ease);
+      }
+      .task-sub {
+        font-size: 0.8125rem;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+      .task-title {
+        font-weight: 700;
+      }
+      .task-side {
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0;
+      }
+      .task-side .status {
+        font-size: 0.8125rem;
+      }
+      .note {
+        font-size: 0.8125rem;
+        color: var(--muted);
+        text-align: center;
+        padding-top: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="poc-stage">
+      <div class="phone">
+        <div class="views" id="views">
+          <!-- S11 みんな(検索) -->
+          <main class="screen view view--list" id="viewList" aria-label="みんな">
+            <h1 class="h1">みんな</h1>
+            <div>
+              <label class="sr-only" for="q">ニックネームで検索</label>
+              <input class="field" id="q" type="search" placeholder="ニックネームで検索" autocomplete="off" enterkeyhint="search" />
+            </div>
+            <div>
+              <div class="section-title">ユーザー</div>
+              <ul class="list users" id="users"></ul>
+              <p class="empty" id="empty" hidden>該当するニックネームはありません。</p>
+            </div>
+          </main>
+
+          <!-- S12 他ユーザーの記録(閲覧専用) -->
+          <section class="screen view view--detail" id="viewDetail" aria-label="ユーザーの記録" inert>
+            <button class="btn btn--ghost btn--sm back" id="back" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+              みんな
+            </button>
+
+            <div class="profile">
+              <div class="avatar avatar--lg" id="dAvatar" aria-hidden="true"></div>
+              <div class="stack" style="gap: 4px">
+                <h2 class="h1" id="dName"></h2>
+                <span class="chip" style="align-self: flex-start">閲覧専用</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="label">今週の合計</div>
+              <div class="num total" id="dTotal"></div>
+              <div style="margin-top: 16px" id="dCats"></div>
+            </div>
+
+            <div>
+              <div class="section-title">タスク</div>
+              <ul class="list" id="dTasks"></ul>
+            </div>
+
+            <p class="note">メモは本人だけが見られます。</p>
+          </section>
+        </div>
+
+        <nav class="tabbar" aria-label="メインメニュー">
+          <a class="tab" href="01-home.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5" /><path d="M12 9v4.2l2.6 1.6M9.5 3h5" /></svg>
+            計測
+          </a>
+          <a class="tab" href="04-records.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7" /></svg>
+            記録
+          </a>
+          <a class="tab is-active" href="05-everyone.html" id="tabEveryone" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2" /><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6M16 6.2a3 3 0 0 1 0 5.6M17.5 14.6c1.8.5 3 1.9 3.5 4.4" /></svg>
+            みんな
+          </a>
+          <a class="tab" href="11-settings.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" /></svg>
+            設定
+          </a>
+        </nav>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        // サンプルデータ。分は今週の合計。並びは五十音順(時間の多さでは並べない)。
+        var USERS = [
+          {
+            name: 'けんじ',
+            read: 60,
+            study: 130,
+            tasks: [
+              { cat: '勉強', title: '基本情報', status: 'hold', time: '6:15:00', n: 5 },
+              { cat: '読書', title: '走れメロス', status: 'done', time: '0:50:00', n: 1 }
+            ]
+          },
+          {
+            name: 'たろう',
+            self: true,
+            read: 520,
+            study: 310,
+            tasks: [
+              { cat: '読書', title: '吾輩は猫である', status: 'hold', time: '1:30:00', n: 1 },
+              { cat: '読書', title: '坊っちゃん', status: 'done', time: '3:30:00', n: 2 },
+              { cat: '読書', title: '三四郎', status: 'hold', time: '5:45:00', n: 3 },
+              { cat: '勉強', title: '英語', status: 'hold', time: '12:05:00', n: 8 },
+              { cat: '勉強', title: '宅建', status: 'hold', time: '6:20:00', n: 4 }
+            ]
+          },
+          {
+            name: 'はなこ',
+            read: 230,
+            study: 90,
+            tasks: [
+              { cat: '読書', title: '銀河鉄道の夜', status: 'done', time: '4:10:00', n: 3 },
+              { cat: '勉強', title: '簿記2級', status: 'hold', time: '18:30:00', n: 6 },
+              { cat: '読書', title: '星の王子さま', status: 'hold', time: '1:20:00', n: 1 }
+            ]
+          },
+          {
+            name: 'みどり',
+            read: 95,
+            study: 30,
+            tasks: [
+              { cat: '読書', title: 'こころ', status: 'hold', time: '2:40:00', n: 2 },
+              { cat: '勉強', title: 'FP3級', status: 'done', time: '4:05:00', n: 3 }
+            ]
+          }
+        ];
+        // たろう(自分)は一覧の先頭に置き、あとは五十音順
+        var ORDER = ['たろう', 'けんじ', 'はなこ', 'みどり'];
+        var STATUS = { hold: '途中', done: '完了' };
+
+        var views = document.getElementById('views');
+        var viewList = document.getElementById('viewList');
+        var viewDetail = document.getElementById('viewDetail');
+        var usersEl = document.getElementById('users');
+        var emptyEl = document.getElementById('empty');
+        var q = document.getElementById('q');
+        var backBtn = document.getElementById('back');
+        var lastRow = null;
+
+        function byName(n) {
+          for (var i = 0; i < USERS.length; i++) if (USERS[i].name === n) return USERS[i];
+          return null;
+        }
+        function esc(s) {
+          return String(s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+          });
+        }
+        // 分 → 「5時間20分」(数字は等幅)
+        function fmt(min) {
+          var h = Math.floor(min / 60);
+          var m = min % 60;
+          var out = '';
+          if (h > 0) out += '<span class="num">' + h + '</span><span class="unit">時間</span>';
+          if (m > 0 || h === 0) out += '<span class="num">' + m + '</span><span class="unit">分</span>';
+          return out;
+        }
+        function fmtPlain(min) {
+          var h = Math.floor(min / 60);
+          var m = min % 60;
+          return (h > 0 ? h + '時間' : '') + (m > 0 || h === 0 ? m + '分' : '');
+        }
+        function main(u) {
+          return u.read >= u.study ? '読書' : '勉強';
+        }
+
+        // ---------- 一覧 ----------
+        var chev = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>';
+        function renderList() {
+          var term = q.value.trim().toLowerCase();
+          var html = '';
+          var count = 0;
+          ORDER.forEach(function (n) {
+            if (term && n.toLowerCase().indexOf(term) === -1) return;
+            var u = byName(n);
+            count++;
+            html +=
+              '<li><button class="row" type="button" data-user="' + esc(n) + '">' +
+              '<span class="avatar" aria-hidden="true">' + esc(n.charAt(0)) + '</span>' +
+              '<span class="grow"><span class="row-name"><span class="ellipsis">' + esc(n) + '</span>' +
+              (u.self ? '<span class="label" style="letter-spacing:0.08em;font-weight:400">あなた</span>' : '') +
+              '</span>' +
+              '<span class="row-meta ellipsis" style="display:block">今週 ' + fmtPlain(u.read + u.study) + '・' + main(u) + '</span></span>' +
+              chev + '</button></li>';
+          });
+          usersEl.innerHTML = html;
+          usersEl.hidden = count === 0;
+          emptyEl.hidden = count !== 0;
+        }
+
+        // ---------- 詳細 ----------
+        function renderDetail(u) {
+          document.getElementById('dAvatar').textContent = u.name.charAt(0);
+          document.getElementById('dName').textContent = u.name;
+          var total = u.read + u.study;
+          document.getElementById('dTotal').innerHTML = fmt(total);
+
+          var cats = [
+            { name: '読書', min: u.read },
+            { name: '勉強', min: u.study }
+          ];
+          document.getElementById('dCats').innerHTML = cats
+            .map(function (c) {
+              var pct = total ? Math.round((c.min / total) * 100) : 0;
+              return (
+                '<div class="cat"><div class="cat-head"><span>' + c.name + '</span>' +
+                '<span class="cat-time">' + fmt(c.min) + '</span></div>' +
+                '<div class="bar" aria-hidden="true"><i data-w="' + pct + '"></i></div></div>'
+              );
+            })
+            .join('');
+
+          document.getElementById('dTasks').innerHTML = u.tasks
+            .map(function (t) {
+              return (
+                '<li><div class="grow"><div class="task-sub">' + t.cat + '・' + t.n + '回</div>' +
+                '<div class="task-title ellipsis">' + esc(t.title) + '</div></div>' +
+                '<div class="task-side"><span class="num">' + t.time + '</span>' +
+                '<span class="status status--' + t.status + '">' + STATUS[t.status] + '</span></div></li>'
+              );
+            })
+            .join('');
+        }
+        function growBars() {
+          var bars = viewDetail.querySelectorAll('.bar > i');
+          for (var i = 0; i < bars.length; i++) bars[i].style.width = bars[i].getAttribute('data-w') + '%';
+        }
+        function resetBars() {
+          var bars = viewDetail.querySelectorAll('.bar > i');
+          for (var i = 0; i < bars.length; i++) bars[i].style.width = '0';
+        }
+
+        function openDetail(name, instant) {
+          var u = byName(name);
+          if (!u) return;
+          renderDetail(u);
+          viewDetail.scrollTop = 0;
+          if (instant) views.classList.add('no-anim');
+          views.classList.add('is-detail');
+          viewList.inert = true;
+          viewList.setAttribute('aria-hidden', 'true');
+          viewDetail.inert = false;
+          viewDetail.removeAttribute('aria-hidden');
+          if (instant) {
+            growBars();
+            void views.offsetWidth;
+            requestAnimationFrame(function () {
+              views.classList.remove('no-anim');
+            });
+          } else {
+            requestAnimationFrame(function () {
+              requestAnimationFrame(growBars);
+            });
+            backBtn.focus({ preventScroll: true });
+          }
+        }
+        function closeDetail() {
+          views.classList.remove('is-detail');
+          viewDetail.inert = true;
+          viewDetail.setAttribute('aria-hidden', 'true');
+          viewList.inert = false;
+          viewList.removeAttribute('aria-hidden');
+          setTimeout(resetBars, 260);
+          if (lastRow && document.body.contains(lastRow)) lastRow.focus({ preventScroll: true });
+        }
+
+        // ---------- イベント ----------
+        q.addEventListener('input', renderList);
+        usersEl.addEventListener('click', function (e) {
+          var btn = e.target.closest('.row');
+          if (!btn) return;
+          lastRow = btn;
+          openDetail(btn.getAttribute('data-user'), false);
+        });
+        backBtn.addEventListener('click', closeDetail);
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && views.classList.contains('is-detail')) closeDetail();
+        });
+        // 詳細を開いているときに「みんな」タブを押すと、一覧に戻る
+        document.getElementById('tabEveryone').addEventListener('click', function (e) {
+          if (views.classList.contains('is-detail')) {
+            e.preventDefault();
+            closeDetail();
+          }
+        });
+
+        // ---------- 初期表示 ----------
+        viewDetail.setAttribute('aria-hidden', 'true');
+        renderList();
+        var initial = new URLSearchParams(location.search).get('user');
+        if (initial && byName(initial)) openDetail(initial, true);
+      })();
+    </script>
+  </body>
+</html>

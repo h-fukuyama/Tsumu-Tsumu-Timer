@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#edf3f0" />
+    <title>同期の確認 | Tsumu Tsumu Timer</title>
+    <link rel="stylesheet" href="assets/theme.css" />
+    <script src="assets/theme.js"></script>
+    <style>
+      /* 画面固有のCSS。色は var(--...) のみ。 */
+      [hidden] {
+        display: none !important;
+      }
+      .screen {
+        overflow-x: hidden;
+      }
+      .view {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        flex: 1;
+      }
+      a.btn {
+        text-decoration: none;
+      }
+
+      /* 上部の行(戻る) */
+      .topbar {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        margin-top: -8px;
+      }
+      .back {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 44px;
+        padding: 0 12px 0 0;
+        margin-left: -4px;
+        font-size: 0.9375rem;
+        color: var(--muted);
+        text-decoration: none;
+      }
+      .back svg,
+      .empty-icon svg {
+        width: 20px;
+        height: 20px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .head {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      h1:focus {
+        outline: none;
+      }
+
+      /* 競合している記録 */
+      .items {
+        display: flex;
+        flex-direction: column;
+        gap: var(--gap);
+      }
+      .item {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        transition: opacity var(--t-move) var(--ease), transform var(--t-move) var(--ease),
+          background var(--t-move) var(--ease);
+      }
+      .item.is-leaving {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      .item-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .item-top .status {
+        flex: none;
+      }
+      .item-meta {
+        margin-top: -6px;
+      }
+      .reason {
+        padding-top: 10px;
+        border-top: 1px dotted var(--line-strong);
+      }
+      .item .actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .item .actions .btn {
+        padding: 0 8px;
+        font-size: 0.875rem;
+        letter-spacing: 0.02em;
+      }
+      .item .actions .btn[aria-pressed='true'] {
+        color: var(--primary);
+        border-color: var(--primary);
+      }
+      /* あとで(途中の見た目): 面を抜いて点線に。文字の薄さはコントラストを保つため色で出す */
+      .item.is-later {
+        background: transparent;
+        border-style: dashed;
+        border-color: var(--line-strong);
+      }
+      .item.is-later .h2 {
+        color: var(--muted);
+      }
+
+      /* 空の状態 */
+      .empty {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .empty.is-alone {
+        flex: 1;
+      }
+      .empty-msg {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        padding: 8px 0;
+        text-align: center;
+      }
+      .empty.is-alone .empty-msg {
+        flex: 1;
+        justify-content: center;
+      }
+      .empty-icon {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        color: var(--muted);
+        border: 1.5px solid var(--line-strong);
+        border-radius: 50%;
+      }
+
+      /* 未送信のみ(競合なし) */
+      .quiet {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        text-align: center;
+      }
+      .pulse {
+        width: 14px;
+        height: 14px;
+        margin-bottom: 6px;
+        border-radius: 50%;
+        background: var(--primary);
+        animation: pulse 3.2s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 0.9;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.3;
+          transform: scale(0.7);
+        }
+      }
+      .quiet .count {
+        font-size: 2rem;
+        line-height: 1.3;
+      }
+
+      /* シート */
+      .sheet .h2 {
+        margin-top: 2px;
+      }
+      .sheet .fieldset {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .sheet .field[aria-invalid='true'] {
+        border-color: var(--danger);
+      }
+      .field-error {
+        min-height: 1.5em;
+        font-size: 0.875rem;
+        line-height: 1.5;
+        color: var(--danger);
+      }
+      .sheet .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      /* 下部タブがないので、通知の位置を下げる */
+      .toast {
+        bottom: calc(28px + env(safe-area-inset-bottom));
+      }
+    </style>
+  </head>
+  <body>
+    <div class="poc-stage">
+      <div class="phone">
+        <main class="screen" id="screen">
+          <div class="topbar">
+            <a class="back" href="01-home.html">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
+              戻る
+            </a>
+          </div>
+
+          <!-- ===== 競合の一覧 / 空の状態 ===== -->
+          <section class="view" id="view-list" aria-labelledby="t1">
+            <div class="head">
+              <h1 class="h1" id="t1" tabindex="-1">同期できない記録</h1>
+              <p class="small muted" id="keep">端末内の記録は消えません</p>
+            </div>
+
+            <div class="items" id="items">
+              <article class="card item" data-name="宅建">
+                <div class="item-top">
+                  <h2 class="h2 ellipsis">勉強 / 宅建</h2>
+                  <span class="status status--hold later-mark" hidden>あとで</span>
+                </div>
+                <p class="small muted item-meta">12/3 の計測 ・ <span class="num">1:20:00</span></p>
+                <p class="small reason"><span class="muted">理由</span>　別の端末で計測中です</p>
+                <div class="actions">
+                  <button type="button" class="btn btn--sm" data-rename>別の名前で保存<span class="sr-only">(宅建)</span></button>
+                  <button type="button" class="btn btn--sm btn--ghost" data-later aria-pressed="false">後で確認する<span class="sr-only">(宅建)</span></button>
+                </div>
+              </article>
+
+              <article class="card item" data-name="坊っちゃん">
+                <div class="item-top">
+                  <h2 class="h2 ellipsis">読書 / 坊っちゃん</h2>
+                  <span class="status status--hold later-mark" hidden>あとで</span>
+                </div>
+                <p class="small muted item-meta">12/4 の計測 ・ <span class="num">0:45:00</span></p>
+                <p class="small reason"><span class="muted">理由</span>　同じ名前のタスクがあります</p>
+                <div class="actions">
+                  <button type="button" class="btn btn--sm" data-rename>別の名前で保存<span class="sr-only">(坊っちゃん)</span></button>
+                  <button type="button" class="btn btn--sm btn--ghost" data-later aria-pressed="false">後で確認する<span class="sr-only">(坊っちゃん)</span></button>
+                </div>
+              </article>
+            </div>
+
+            <div class="empty" id="empty" role="status" hidden>
+              <div class="empty-msg">
+                <span class="empty-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M6.5 12.5l3.5 3.5 7.5-8" /></svg>
+                </span>
+                <p class="h2">同期できない記録はありません</p>
+              </div>
+              <a class="btn btn--primary btn--block" href="01-home.html">ホームへ</a>
+            </div>
+          </section>
+
+          <!-- ===== 未送信のみ(?state=pending) ===== -->
+          <section class="view" id="view-pending" aria-labelledby="t2" hidden>
+            <div class="quiet">
+              <span class="pulse" aria-hidden="true"></span>
+              <h1 class="h1 num count" id="t2" tabindex="-1">未送信 3件</h1>
+              <p class="small muted">通信が戻ると自動で送ります</p>
+            </div>
+          </section>
+        </main>
+
+        <!-- 通知 -->
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+        <!-- 別の名前で保存 -->
+        <div class="scrim" id="scrim"></div>
+        <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+          <form id="rename-form" class="stack" style="gap: 14px" novalidate>
+            <h2 class="h2" id="sheet-title">別の名前で保存</h2>
+            <div class="fieldset">
+              <label class="label" for="name">タスク名</label>
+              <input class="field" id="name" name="name" type="text" maxlength="60" autocomplete="off" aria-describedby="name-error" />
+              <p class="field-error" id="name-error" aria-live="polite"></p>
+            </div>
+            <div class="actions">
+              <button type="submit" class="btn btn--primary btn--block">保存する</button>
+              <button type="button" class="btn btn--ghost btn--block" id="cancel">キャンセル</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var $ = function (id) {
+          return document.getElementById(id);
+        };
+        var screenEl = $('screen');
+        var items = $('items');
+        var empty = $('empty');
+        var keep = $('keep');
+        var sheet = $('sheet');
+        var scrim = $('scrim');
+        var form = $('rename-form');
+        var field = $('name');
+        var errEl = $('name-error');
+        var toast = $('toast');
+
+        /* 既存のタスク名(同名の判定に使う) */
+        var names = ['坊っちゃん', '吾輩は猫である', '三四郎', '英語', '宅建'];
+        var current = null; /* シートで編集中の項目 */
+        var opener = null; /* シートを開いたボタン */
+        var toastTimer = 0;
+
+        function norm(s) {
+          return (s || '').normalize('NFKC').trim();
+        }
+
+        /* ---- 状態の切替 (?state=ok / pending) ---- */
+        var mode = '';
+        try {
+          mode = new URLSearchParams(location.search).get('state') || '';
+        } catch (e) {}
+
+        if (mode === 'pending') {
+          $('view-list').hidden = true;
+          $('view-pending').hidden = false;
+        } else if (mode === 'ok') {
+          Array.prototype.forEach.call(items.querySelectorAll('.item'), function (el) {
+            el.parentNode.removeChild(el);
+          });
+        }
+
+        /* ---- 一覧の表示更新 ---- */
+        function update() {
+          var cards = items.querySelectorAll('.item:not(.is-leaving)');
+          var active = items.querySelectorAll('.item:not(.is-leaving):not(.is-later)').length;
+          empty.hidden = active > 0;
+          empty.classList.toggle('is-alone', cards.length === 0);
+          keep.hidden = cards.length === 0;
+        }
+
+        /* ---- 後で確認する(押し直すと戻る) ---- */
+        items.addEventListener('click', function (e) {
+          var later = e.target.closest('[data-later]');
+          if (later) {
+            var card = later.closest('.item');
+            var on = !card.classList.contains('is-later');
+            card.classList.toggle('is-later', on);
+            later.setAttribute('aria-pressed', on ? 'true' : 'false');
+            card.querySelector('.later-mark').hidden = !on;
+            update();
+            return;
+          }
+          var rename = e.target.closest('[data-rename]');
+          if (rename) openSheet(rename.closest('.item'), rename);
+        });
+
+        /* ---- シート ---- */
+        function isOpen() {
+          return sheet.classList.contains('is-open');
+        }
+        function setError(msg) {
+          errEl.textContent = msg;
+          if (msg) field.setAttribute('aria-invalid', 'true');
+          else field.removeAttribute('aria-invalid');
+        }
+        function openSheet(card, btn) {
+          current = card;
+          opener = btn;
+          field.value = card.getAttribute('data-name');
+          setError('');
+          screenEl.inert = true;
+          scrim.classList.add('is-open');
+          sheet.classList.add('is-open');
+          field.focus({ preventScroll: true });
+          field.select();
+        }
+        function closeSheet(restoreFocus) {
+          if (!isOpen()) return;
+          sheet.classList.remove('is-open');
+          scrim.classList.remove('is-open');
+          screenEl.inert = false;
+          if (restoreFocus && opener && document.contains(opener)) opener.focus({ preventScroll: true });
+        }
+
+        scrim.addEventListener('click', function () {
+          closeSheet(true);
+        });
+        $('cancel').addEventListener('click', function () {
+          closeSheet(true);
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && isOpen()) {
+            e.preventDefault();
+            closeSheet(true);
+          }
+        });
+        field.addEventListener('input', function () {
+          setError('');
+        });
+
+        function showToast(msg) {
+          clearTimeout(toastTimer);
+          toast.textContent = msg;
+          toast.classList.add('is-open');
+          toastTimer = setTimeout(function () {
+            toast.classList.remove('is-open');
+          }, 2400);
+        }
+
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var v = field.value.trim();
+          if (!v) {
+            setError('名前を入力してください');
+            field.focus();
+            return;
+          }
+          var taken = names.some(function (n) {
+            return norm(n) === norm(v);
+          });
+          if (taken) {
+            setError('同じ名前のタスクがあります');
+            field.focus();
+            return;
+          }
+          names.push(v);
+          var card = current;
+          closeSheet(false);
+          card.classList.add('is-leaving');
+          setTimeout(function () {
+            if (card.parentNode) card.parentNode.removeChild(card);
+            update();
+            $('t1').focus({ preventScroll: true });
+          }, 240);
+          showToast('保存しました');
+        });
+
+        update();
+      })();
+    </script>
+  </body>
+</html>

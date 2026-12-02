@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#edf3f0" />
+    <title>登録・ログイン | Tsumu Tsumu Timer</title>
+    <link rel="stylesheet" href="assets/theme.css" />
+    <script src="assets/theme.js"></script>
+    <style>
+      /* 画面固有のCSS。色は var(--...) のみ。 */
+
+      /* ---------- アプリの印と名前 ---------- */
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .logo {
+        flex: none;
+        width: 44px;
+        height: 44px;
+        color: var(--primary);
+      }
+
+      /* ---------- 登録 / ログインの切替(セグメント) ---------- */
+      .seg {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        padding: 4px;
+        background: var(--tint);
+        border-radius: var(--r-md);
+      }
+      .seg__btn {
+        min-height: 44px;
+        padding: 0 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        transition: background var(--t-move) var(--ease), color var(--t-move) var(--ease),
+          border-color var(--t-move) var(--ease);
+      }
+      .seg__btn.is-active {
+        color: var(--text);
+        background: var(--card);
+        border-color: var(--line-strong);
+      }
+
+      /* ---------- パネルとステップ(やわらかい切替) ---------- */
+      .panel {
+        display: none;
+        flex: 1 0 auto;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .panel.is-active {
+        display: flex;
+      }
+      .step {
+        display: none;
+        flex: 1 0 auto;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .step.is-active {
+        display: flex;
+      }
+      .enter {
+        animation: enter var(--t-move) var(--ease) backwards;
+      }
+      @keyframes enter {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+      }
+      [tabindex='-1']:focus {
+        outline: none;
+      }
+
+      .field:disabled {
+        opacity: 0.55;
+      }
+      .field-group .label {
+        display: block;
+        margin-bottom: 6px;
+      }
+      .step-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 44px;
+      }
+      .step-head .count {
+        color: var(--muted);
+        font-size: 0.8125rem;
+      }
+      .back {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        min-height: 44px;
+        min-width: 60px;
+        padding: 0;
+        font-size: 0.9375rem;
+        color: var(--muted);
+        background: none;
+        border: 0;
+      }
+      .back svg {
+        width: 20px;
+        height: 20px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .step-title {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .step-foot {
+        margin-top: auto;
+      }
+
+      /* ---------- 静かなメッセージ ---------- */
+      .msg {
+        min-height: 2.8em;
+        font-size: 0.875rem;
+        line-height: 1.6;
+        text-align: center;
+        color: var(--danger);
+      }
+      .msg--left {
+        min-height: 1.6em;
+        margin-top: 6px;
+        text-align: left;
+      }
+
+      /* ---------- PIN入力(下寄せ) ---------- */
+      .pin-area {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: auto;
+      }
+      .pin-area.is-locked .pin-dots {
+        opacity: 0.5;
+      }
+      .keypad button {
+        height: 56px;
+        padding: 0;
+        display: grid;
+        place-items: center;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+        user-select: none;
+      }
+      .keypad button svg {
+        width: 26px;
+        height: 26px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .keypad button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .keypad button:disabled:active {
+        background: var(--card);
+        transform: none;
+      }
+      @media (max-height: 700px) {
+        .keypad button {
+          height: 50px;
+        }
+      }
+
+      /* ---------- アイコン選択 ---------- */
+      .icon-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+      .icon-pick {
+        display: grid;
+        place-items: center;
+        width: 96px;
+        height: 96px;
+        padding: 0;
+        overflow: hidden;
+        color: var(--primary);
+        background: var(--card);
+        border: 1.5px dashed var(--line-strong);
+        border-radius: 50%;
+        transition: background var(--t-press) var(--ease), transform var(--t-press) var(--ease);
+      }
+      .icon-pick:active {
+        background: var(--tint);
+        transform: translateY(1px);
+      }
+      .icon-pick svg {
+        width: 32px;
+        height: 32px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+      }
+      .icon-pick img {
+        display: none;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .icon-pick.has-img {
+        border-style: solid;
+        border-color: var(--line);
+      }
+      .icon-pick.has-img svg {
+        display: none;
+      }
+      .icon-pick.has-img img {
+        display: block;
+      }
+
+      /* ---------- 登録完了 ---------- */
+      .done {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        text-align: center;
+      }
+      .done-ring {
+        width: 64px;
+        height: 64px;
+        color: var(--primary);
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.4;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .done-id {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 8px;
+      }
+      .done-avatar {
+        width: 56px;
+        height: 56px;
+        font-size: 1.375rem;
+        overflow: hidden;
+      }
+      .done-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="poc-stage">
+      <div class="phone">
+        <main class="screen">
+          <!-- アプリの印と名前 -->
+          <header class="brand">
+            <svg class="logo" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="24" cy="26" r="17" />
+              <path d="M24 26v-9M24 26l5.5 3.2" />
+              <path d="M21 4.5h6M24 4.5V9" />
+            </svg>
+            <h1 class="h1">Tsumu Tsumu Timer</h1>
+          </header>
+
+          <!-- 登録 / ログイン -->
+          <div class="seg" role="tablist" aria-label="登録とログインの切り替え">
+            <button type="button" class="seg__btn" role="tab" id="tabRegister" data-tab="register" aria-selected="false" aria-controls="panelRegister" tabindex="-1">登録</button>
+            <button type="button" class="seg__btn is-active" role="tab" id="tabLogin" data-tab="login" aria-selected="true" aria-controls="panelLogin">ログイン</button>
+          </div>
+
+          <!-- ログイン -->
+          <section class="panel is-active" id="panelLogin" role="tabpanel" aria-labelledby="tabLogin">
+            <div class="field-group">
+              <label class="label" for="loginNick">ニックネーム</label>
+              <input class="field" id="loginNick" type="text" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="例: たろう" />
+            </div>
+
+            <div class="pin-area" id="loginArea">
+              <p class="label center">PIN(6桁の数字)</p>
+              <div class="pin-dots" data-dots role="img" aria-label="6桁中0桁を入力済み"></div>
+              <p class="msg" id="loginMsg" role="status" aria-live="polite"></p>
+              <div class="keypad" data-keypad role="group" aria-label="数字キー"></div>
+            </div>
+          </section>
+
+          <!-- 登録 -->
+          <section class="panel" id="panelRegister" role="tabpanel" aria-labelledby="tabRegister">
+            <!-- 1. アイコンとニックネーム -->
+            <div class="step is-active" data-step="name">
+              <div class="step-head">
+                <p class="h2" tabindex="-1" data-focus>はじめまして</p>
+                <span class="count num">1 / 3</span>
+              </div>
+
+              <div class="icon-wrap">
+                <button type="button" class="icon-pick" id="iconBtn" aria-label="アイコン画像を選ぶ">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                  <img id="iconImg" alt="選んだアイコンのプレビュー" />
+                </button>
+                <input type="file" id="iconFile" accept="image/*" hidden />
+                <p class="small muted" id="iconHint">アイコンを選ぶ(任意)</p>
+              </div>
+
+              <div class="field-group">
+                <label class="label" for="regNick">ニックネーム</label>
+                <input class="field" id="regNick" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="例: たろう" />
+                <p class="msg msg--left" id="regNickMsg" role="status" aria-live="polite"></p>
+              </div>
+
+              <div class="step-foot stack">
+                <button type="button" class="btn btn--primary btn--block" id="toPin">次へ</button>
+                <p class="small muted center">メールアドレスは必要ありません。</p>
+              </div>
+            </div>
+
+            <!-- 2. PIN(1回目) -->
+            <div class="step" data-step="pin">
+              <div class="step-head">
+                <button type="button" class="back" data-back="name">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6" /></svg>
+                  戻る
+                </button>
+                <span class="count num">2 / 3</span>
+              </div>
+              <div class="step-title">
+                <h2 class="h2" tabindex="-1" data-focus>PINを決めます</h2>
+                <p class="small muted">覚えやすい6桁の数字で。</p>
+              </div>
+              <div class="pin-area" id="regArea1">
+                <div class="pin-dots" data-dots role="img" aria-label="6桁中0桁を入力済み"></div>
+                <p class="msg" role="status" aria-live="polite"></p>
+                <div class="keypad" data-keypad role="group" aria-label="数字キー"></div>
+              </div>
+            </div>
+
+            <!-- 3. PIN(確認) -->
+            <div class="step" data-step="confirm">
+              <div class="step-head">
+                <button type="button" class="back" data-back="pin">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6" /></svg>
+                  戻る
+                </button>
+                <span class="count num">3 / 3</span>
+              </div>
+              <div class="step-title">
+                <h2 class="h2" tabindex="-1" data-focus>もう一度入力します</h2>
+                <p class="small muted">確認のため、同じ6桁を入力します。</p>
+              </div>
+              <div class="pin-area" id="regArea2">
+                <div class="pin-dots" data-dots role="img" aria-label="6桁中0桁を入力済み"></div>
+                <p class="msg" id="regMsg2" role="status" aria-live="polite"></p>
+                <div class="keypad" data-keypad role="group" aria-label="数字キー"></div>
+              </div>
+            </div>
+
+            <!-- 4. 完了 -->
+            <div class="step" data-step="done">
+              <div class="done">
+                <svg class="done-ring" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M7.5 12.5l3 3 6-6.5" />
+                </svg>
+                <h2 class="h2" tabindex="-1" data-focus>登録しました</h2>
+                <div class="done-id">
+                  <span class="avatar done-avatar" id="doneAvatar" aria-hidden="true"></span>
+                  <span class="h2" id="doneName"></span>
+                </div>
+                <p class="small muted">別の端末でも、同じニックネームとPINで入れます。</p>
+              </div>
+              <div class="step-foot">
+                <a class="btn btn--primary btn--block" href="01-home.html">はじめる</a>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        var PIN_LEN = 6;
+        var DEMO_PIN = '123456';
+        var MAX_FAILS = 5;
+        var TAKEN = ['はなこ', 'けんじ', 'みどり']; /* デモ: 使用済みのニックネーム */
+        var HOME = '01-home.html';
+
+        var params = new URLSearchParams(location.search);
+        var screenEl = document.querySelector('.screen');
+
+        function $(id) {
+          return document.getElementById(id);
+        }
+        function setMsg(el, text) {
+          el.textContent = text;
+        }
+        /* やわらかい出現(240ms)。共通CSSの reduced-motion で止まる */
+        function enter(el) {
+          el.classList.remove('enter');
+          void el.offsetWidth;
+          el.classList.add('enter');
+        }
+
+        /* ---------- PIN入力(点 + 数字キー) ---------- */
+        function createPad(root, opts) {
+          var dotsEl = root.querySelector('[data-dots]');
+          var keypadEl = root.querySelector('[data-keypad]');
+          var value = '';
+          var disabled = false;
+          var busy = false;
+          var timer = null;
+          var dots = [];
+          var i;
+
+          for (i = 0; i < PIN_LEN; i++) {
+            var dot = document.createElement('i');
+            dotsEl.appendChild(dot);
+            dots.push(dot);
+          }
+
+          var BACK_SVG =
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H9L3 12Z" /><path d="M12.5 9.5l5 5M17.5 9.5l-5 5" /></svg>';
+          var html = '';
+          for (i = 1; i <= 9; i++) {
+            html += '<button type="button" data-key="' + i + '"><span class="num">' + i + '</span></button>';
+          }
+          html +=
+            '<span aria-hidden="true"></span>' +
+            '<button type="button" data-key="0"><span class="num">0</span></button>' +
+            '<button type="button" data-key="del" aria-label="1つ戻す">' + BACK_SVG + '</button>';
+          keypadEl.innerHTML = html;
+
+          function render() {
+            for (var k = 0; k < PIN_LEN; k++) {
+              dots[k].classList.toggle('on', k < value.length);
+            }
+            dotsEl.setAttribute('aria-label', PIN_LEN + '桁中' + value.length + '桁を入力済み');
+          }
+
+          function press(key) {
+            if (disabled || busy || value.length >= PIN_LEN) return;
+            if (opts.onInput) opts.onInput();
+            value += key;
+            render();
+            if (value.length === PIN_LEN) {
+              busy = true;
+              /* 最後の点が塗られてから処理する */
+              setTimeout(function () {
+                opts.onComplete(value);
+              }, 180);
+            }
+          }
+          function del() {
+            if (disabled || busy || value.length === 0) return;
+            if (opts.onInput) opts.onInput();
+            value = value.slice(0, -1);
+            render();
+          }
+          /* delay ミリ秒後に空にして、入力を受け付けなおす */
+          function clear(delay) {
+            clearTimeout(timer);
+            function run() {
+              value = '';
+              busy = false;
+              render();
+            }
+            if (delay) {
+              timer = setTimeout(run, delay);
+            } else {
+              run();
+            }
+          }
+          function setDisabled(flag) {
+            disabled = flag;
+            var btns = keypadEl.querySelectorAll('button');
+            for (var b = 0; b < btns.length; b++) btns[b].disabled = flag;
+          }
+
+          keypadEl.addEventListener('click', function (e) {
+            var btn = e.target.closest('button');
+            if (!btn || !keypadEl.contains(btn)) return;
+            if (btn.getAttribute('data-key') === 'del') del();
+            else press(btn.getAttribute('data-key'));
+          });
+
+          render();
+          return { press: press, del: del, clear: clear, setDisabled: setDisabled };
+        }
+
+        /* ---------- 状態 ---------- */
+        var tab = 'login';
+        var regStep = 'name';
+        var nickname = '';
+        var firstPin = '';
+        var iconUrl = '';
+
+        /* ---------- ログイン ---------- */
+        var loginNick = $('loginNick');
+        var loginMsg = $('loginMsg');
+        var loginArea = $('loginArea');
+        var fails = 0;
+        var locked = false;
+
+        function lock() {
+          locked = true;
+          setMsg(loginMsg, '何度も失敗したため、15分後にもう一度お試しください');
+          loginPad.setDisabled(true);
+          loginPad.clear(500);
+          loginNick.disabled = true;
+          loginArea.classList.add('is-locked');
+        }
+
+        var loginPad = createPad(loginArea, {
+          onInput: function () {
+            if (!locked) setMsg(loginMsg, '');
+          },
+          onComplete: function (pin) {
+            if (loginNick.value.trim() === '') {
+              setMsg(loginMsg, 'ニックネームを入力してください');
+              loginPad.clear(400);
+              loginNick.focus();
+              return;
+            }
+            if (pin === DEMO_PIN) {
+              setMsg(loginMsg, '');
+              setTimeout(function () {
+                location.href = HOME;
+              }, 240);
+              return;
+            }
+            fails += 1;
+            if (fails >= MAX_FAILS) {
+              lock();
+            } else {
+              setMsg(loginMsg, 'ニックネームまたはPINが違います');
+              loginPad.clear(500);
+            }
+          }
+        });
+
+        loginNick.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') loginNick.blur();
+        });
+
+        /* ---------- 登録 ---------- */
+        var regNick = $('regNick');
+        var regNickMsg = $('regNickMsg');
+        var regMsg2 = $('regMsg2');
+        var iconBtn = $('iconBtn');
+        var iconFile = $('iconFile');
+        var iconImg = $('iconImg');
+        var iconHint = $('iconHint');
+
+        var stepEls = {};
+        Array.prototype.forEach.call(document.querySelectorAll('.step'), function (el) {
+          stepEls[el.getAttribute('data-step')] = el;
+        });
+
+        function goStep(name, focus) {
+          regStep = name;
+          Object.keys(stepEls).forEach(function (key) {
+            stepEls[key].classList.toggle('is-active', key === name);
+          });
+          var el = stepEls[name];
+          enter(el);
+          if (name === 'pin') regPad1.clear();
+          if (name === 'confirm') {
+            regPad2.clear();
+            setMsg(regMsg2, '');
+          }
+          screenEl.scrollTop = 0;
+          if (focus) {
+            var h = el.querySelector('[data-focus]');
+            if (h) h.focus({ preventScroll: true });
+          }
+        }
+
+        function submitName() {
+          var nick = regNick.value.trim();
+          if (nick === '') {
+            setMsg(regNickMsg, 'ニックネームを入力してください');
+            regNick.focus();
+            return;
+          }
+          if (TAKEN.indexOf(nick) !== -1) {
+            setMsg(regNickMsg, 'このニックネームは使われています');
+            regNick.focus();
+            return;
+          }
+          setMsg(regNickMsg, '');
+          nickname = nick;
+          goStep('pin', true);
+        }
+
+        function finish() {
+          var av = $('doneAvatar');
+          av.textContent = '';
+          if (iconUrl) {
+            var img = document.createElement('img');
+            img.src = iconUrl;
+            img.alt = '';
+            av.appendChild(img);
+          } else {
+            av.textContent = Array.from(nickname)[0] || '';
+          }
+          $('doneName').textContent = nickname;
+          goStep('done', true);
+        }
+
+        var regPad1 = createPad($('regArea1'), {
+          onComplete: function (pin) {
+            firstPin = pin;
+            goStep('confirm', true);
+          }
+        });
+        var regPad2 = createPad($('regArea2'), {
+          onInput: function () {
+            setMsg(regMsg2, '');
+          },
+          onComplete: function (pin) {
+            if (pin === firstPin) {
+              finish();
+            } else {
+              setMsg(regMsg2, 'PINが一致しません。もう一度入力してください');
+              regPad2.clear(500);
+            }
+          }
+        });
+
+        $('toPin').addEventListener('click', submitName);
+        regNick.addEventListener('input', function () {
+          setMsg(regNickMsg, '');
+        });
+        regNick.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') submitName();
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('[data-back]'), function (btn) {
+          btn.addEventListener('click', function () {
+            goStep(btn.getAttribute('data-back'), true);
+          });
+        });
+
+        /* アイコン: 選んだ画像を表示するだけ(任意) */
+        iconBtn.addEventListener('click', function () {
+          iconFile.click();
+        });
+        iconFile.addEventListener('change', function () {
+          var file = iconFile.files && iconFile.files[0];
+          if (!file || !/^image\//.test(file.type)) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            iconUrl = String(reader.result);
+            iconImg.src = iconUrl;
+            iconBtn.classList.add('has-img');
+            iconHint.textContent = 'アイコンを変更する';
+          };
+          reader.readAsDataURL(file);
+        });
+
+        /* ---------- 登録 / ログインの切替 ---------- */
+        var tabBtns = Array.prototype.slice.call(document.querySelectorAll('.seg__btn'));
+        var panels = { login: $('panelLogin'), register: $('panelRegister') };
+
+        function showTab(name, focus) {
+          tab = name;
+          tabBtns.forEach(function (btn) {
+            var on = btn.getAttribute('data-tab') === name;
+            btn.classList.toggle('is-active', on);
+            btn.setAttribute('aria-selected', on ? 'true' : 'false');
+            btn.tabIndex = on ? 0 : -1;
+            if (on && focus) btn.focus();
+          });
+          Object.keys(panels).forEach(function (key) {
+            panels[key].classList.toggle('is-active', key === name);
+          });
+          enter(panels[name]);
+          screenEl.scrollTop = 0;
+        }
+        tabBtns.forEach(function (btn, idx) {
+          btn.addEventListener('click', function () {
+            showTab(btn.getAttribute('data-tab'), false);
+          });
+          btn.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+              var next = tabBtns[(idx + 1) % tabBtns.length];
+              showTab(next.getAttribute('data-tab'), true);
+              e.preventDefault();
+            }
+          });
+        });
+
+        /* ---------- 物理キーボード(PCで試すとき用) ---------- */
+        function currentPad() {
+          if (tab === 'login') return loginPad;
+          if (regStep === 'pin') return regPad1;
+          if (regStep === 'confirm') return regPad2;
+          return null;
+        }
+        document.addEventListener('keydown', function (e) {
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+          var t = e.target;
+          if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+          var pad = currentPad();
+          if (!pad) return;
+          if (/^[0-9]$/.test(e.key)) {
+            pad.press(e.key);
+          } else if (e.key === 'Backspace') {
+            pad.del();
+            e.preventDefault();
+          }
+        });
+
+        /* ---------- URLパラメータ(スクリーンショット用) ---------- */
+        var stepParam = params.get('step');
+        var wantError = params.get('error') === '1';
+
+        if (params.get('tab') === 'register' || stepParam) {
+          showTab('register', false);
+          if (stepParam === 'pin' || stepParam === 'confirm' || stepParam === 'done') {
+            nickname = 'たろう';
+            regNick.value = nickname;
+            firstPin = DEMO_PIN;
+            goStep(stepParam, false);
+            if (stepParam === 'confirm' && wantError) {
+              setMsg(regMsg2, 'PINが一致しません。もう一度入力してください');
+            }
+            if (stepParam === 'done') finish();
+          } else if (wantError) {
+            regNick.value = 'はなこ';
+            setMsg(regNickMsg, 'このニックネームは使われています');
+          }
+        } else if (params.get('locked') === '1') {
+          loginNick.value = 'たろう';
+          fails = MAX_FAILS;
+          lock();
+        } else if (wantError) {
+          loginNick.value = 'たろう';
+          setMsg(loginMsg, 'ニックネームまたはPINが違います');
+        }
+        /* 初期表示では出現アニメーションを走らせない */
+        Array.prototype.forEach.call(document.querySelectorAll('.enter'), function (el) {
+          el.classList.remove('enter');
+        });
+      })();
+    </script>
+  </body>
+</html>

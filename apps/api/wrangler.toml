@@ -1,0 +1,15 @@
+name = "study-timer-api"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# D1(SQLite)。作成後に出力される database_id を設定する:
+#   npx wrangler d1 create study-timer
+[[d1_databases]]
+binding = "DB"
+database_name = "study-timer"
+database_id = "REPLACE_WITH_DATABASE_ID"
+migrations_dir = "migrations"
+
+# PINのハッシュに混ぜる秘密の値は、ここに書かない:
+#   ローカル: apps/api/.dev.vars に PIN_PEPPER=... を書く(.dev.vars.example を参照)
+#   本番:     npx wrangler secret put PIN_PEPPER
