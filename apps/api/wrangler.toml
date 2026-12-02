@@ -1,4 +1,4 @@
-name = "study-timer-api"
+name = "timer"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 
@@ -7,7 +7,7 @@ compatibility_date = "2026-11-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "study-timer"
-database_id = "REPLACE_WITH_DATABASE_ID"
+database_id = "f5ead0bf-0fcc-4e79-b063-96a8642e3883"
 migrations_dir = "migrations"
 
 # PINのハッシュに混ぜる秘密の値は、ここに書かない:
