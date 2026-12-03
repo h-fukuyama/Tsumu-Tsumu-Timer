@@ -16,3 +16,4 @@ playwright-report/
 test-results/
 blob-report/
 .playwright/
+!.env.production

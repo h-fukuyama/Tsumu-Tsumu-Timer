@@ -6,6 +6,7 @@
 ## 1. 状態
 
 - **API結合の進み具合**(2026-12-03): スライス1(基盤と認証)・2(カテゴリ・タスク・計測)・3(集計・みんな・書き出し)済み。API は `apps/api`(テスト 60件)、画面側は `data/apiRepository.ts`(分析と同期だけ「未実装」のエラー)。集計の計算は、サーバー側が `packages/core/src/stats.ts`、モックが `localRepository.ts` に同じものがある(数字を変えるときは両方)。`VITE_REPO=api` でビルドまたは起動すると、API につながる。既定(と E2E)は、モックのまま。
+- **本番**(2026-12-03): https://timer.tsumu-tsumu.workers.dev に、画面と API を同じオリジンで公開した(スライス4)。本番用ビルド(`npm run build`)は `apps/web/.env.production` の `VITE_REPO=api` で API につながる。契約テスト(`src/data/contract.test.ts`)が、モックと API の両方に同じ17項目を流す。公開の手順: ルートで `npm run build` → `npm run db:migrate:remote -w @study-timer/api`(新しい移行があるとき)→ `npm run deploy -w @study-timer/api`。`PIN_PEPPER` は Cloudflare に設定済み(`wrangler secret put PIN_PEPPER`。なくすと、全員のPINが使えなくなる)。
 - ローカルで確かめる: `apps/api/.dev.vars` に `PIN_PEPPER=…` を書く → `npm run db:migrate:local` → ルートで `VITE_REPO=api npm run build` → `npm run dev:api`(http://localhost:8787 に、画面と API が同じオリジンで出る)。
 
 - 14画面が動く(データは端末内のモック。localStorage のキー `tsumu:v1`)。型検査・ビルド・単体テスト(web 22件、core ほか18件)・E2E(119件)が通る。
