@@ -1,0 +1,306 @@
+/* ==== S04 計測中 / 中断中(PoC 02-timer.html の画面固有のCSS)====
+   全ページのCSSは1つに結合されるので、画面の中身は .p-timer の下に書く。
+   シートの中身(.p-timer-*)は、AppShell の別の場所に描かれるので、固有の接頭辞をつけて書く。 */
+
+.p-timer {
+  gap: 16px;
+  margin-top: -12px; /* .screen の上の余白 28px → PoC の 16px */
+}
+
+/* ---------- 状態の切替(240msのクロスフェード) ----------
+   同じ場所に2つの文言を重ね、data-state に合わせて不透明度だけを切り替える */
+.p-timer .swap {
+  display: grid;
+}
+.p-timer .swap > [data-for] {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transition: opacity var(--t-move) var(--ease);
+}
+.p-timer[data-state='running'] .swap > [data-for='running'],
+.p-timer[data-state='paused'] .swap > [data-for='paused'] {
+  opacity: 1;
+}
+.p-timer .swap--end {
+  justify-items: end;
+}
+.p-timer .swap--center {
+  justify-items: center;
+  text-align: center;
+}
+
+/* ---------- 上部 ---------- */
+.p-timer .top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+.p-timer .top-left {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.p-timer .back {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-left: -12px;
+  color: var(--muted);
+  border-radius: 50%;
+}
+.p-timer .back svg,
+.p-timer .linkbtn svg {
+  flex: none;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.p-timer .back svg {
+  width: 22px;
+  height: 22px;
+}
+.p-timer .task {
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+}
+/* 省略の優先順位: カテゴリ名 → タスク名(2行まで)。「・n回目」は省略しない */
+.p-timer .task-cat {
+  flex: none;
+  max-width: 5em; /* 長いカテゴリ名は先に省略して、タスク名を優先して残す */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.p-timer .task-sep,
+.p-timer .task-no {
+  flex: none;
+  white-space: nowrap;
+}
+.p-timer .task-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.p-timer .top .status {
+  position: relative;
+  flex: none;
+  transition: color var(--t-move) var(--ease);
+}
+
+/* ---------- 中央: 数字 ---------- */
+.p-timer .stage {
+  flex: 1;
+  min-height: 190px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+}
+.p-timer .readout {
+  display: grid;
+}
+.p-timer .readout > * {
+  grid-area: 1 / 1;
+}
+.p-timer .timer-xl {
+  white-space: nowrap;
+  transition: color var(--t-move) var(--ease), opacity var(--t-move) var(--ease);
+}
+.p-timer .timer-xl i {
+  font-style: normal;
+  opacity: 0.4;
+}
+.p-timer[data-state='paused'] .timer-xl {
+  color: var(--muted);
+}
+
+/* 数字を隠したときの表示。ぼかさず、静かな言葉に置き換える */
+.p-timer .veil {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-heading);
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-indent: 0.32em; /* 字間の分だけ右に寄る見た目を戻す */
+  color: var(--primary);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-move) var(--ease), color var(--t-move) var(--ease);
+}
+.p-timer[data-state='paused'] .veil {
+  color: var(--muted);
+}
+.p-timer[data-hidden='true'] .timer-xl {
+  opacity: 0;
+}
+.p-timer[data-hidden='true'] .veil {
+  opacity: 1;
+}
+
+/* 目盛り + ゆっくり動く印(数字を隠しているときだけ印が見える) */
+.p-timer .gauge {
+  position: relative;
+  margin: 0 6px 8px;
+}
+.p-timer .gauge .ticks {
+  transition: opacity var(--t-move) var(--ease);
+}
+.p-timer[data-hidden='true'] .gauge .ticks {
+  opacity: 1;
+}
+.p-timer .gauge-mark {
+  position: absolute;
+  left: 0;
+  bottom: -8px;
+  width: 56px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--primary);
+  opacity: 0;
+  transition: opacity var(--t-move) var(--ease);
+  animation: p-timer-sweep 20s ease-in-out infinite alternate;
+}
+.p-timer[data-hidden='true'] .gauge-mark {
+  opacity: 1;
+}
+.p-timer[data-hidden='true'][data-state='paused'] .gauge-mark {
+  opacity: 0.35;
+  animation-play-state: paused;
+}
+@keyframes p-timer-sweep {
+  to {
+    left: calc(100% - 56px);
+  }
+}
+
+/* 中断の回数と「数字を隠す」 */
+.p-timer .meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.p-timer .meta .sep {
+  opacity: 0.6;
+}
+.p-timer .linkbtn {
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  text-decoration: underline dotted;
+  text-underline-offset: 5px;
+}
+.p-timer .linkbtn:active {
+  color: var(--text);
+}
+
+/* ---------- 下部 ---------- */
+.p-timer .lower {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* メモ(常に表示) */
+.p-timer .memo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px dotted var(--line-strong);
+}
+.p-timer .memo textarea.field {
+  min-height: 84px;
+  font-size: 0.9375rem;
+}
+
+/* 操作 */
+.p-timer .controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding-top: 4px;
+}
+.p-timer .controls .btn {
+  text-decoration: none;
+}
+.p-timer .toggle {
+  width: 88px;
+  height: 88px;
+  transition: transform var(--t-press) var(--ease), box-shadow var(--t-move) var(--ease), background var(--t-move) var(--ease),
+    color var(--t-move) var(--ease), border-color var(--t-move) var(--ease);
+}
+.p-timer .toggle .swap > [data-for] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.p-timer .toggle svg {
+  width: 24px;
+  height: 24px;
+}
+
+.p-timer .foot {
+  padding-bottom: 2px;
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  opacity: 0.9;
+}
+
+@media (max-height: 700px) {
+  .p-timer .stage {
+    min-height: 150px;
+  }
+}
+
+/* ---------- 中断のしかたのシート(シートは .p-timer の外に描かれる) ---------- */
+.p-timer-sheet-sub {
+  display: block;
+  margin-top: -10px; /* 見出しとの間を詰める(PoC: 4px) */
+  margin-bottom: 2px;
+}
+.btn.p-timer-opt {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 72px;
+  padding: 10px 16px;
+  text-decoration: none;
+}
+.p-timer-opt small {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+.btn.p-timer-opt:not(.btn--primary) small {
+  color: var(--muted);
+}

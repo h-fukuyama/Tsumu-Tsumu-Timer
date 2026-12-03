@@ -1,0 +1,70 @@
+/* ==========================================================================
+   Tsumu Tsumu Timer デザイントークン
+   決定済み: 配色=古書(インディゴ) / フォント=古書 / ダークのみ / 質感=B「薄明」
+   (design/poc の theme.css と variants.css の B を、1つの定義にまとめたもの)
+   - 色は、ここで定義した変数だけを使う。画面側で16進の直書きをしない。
+   - 半透明の色が必要なときは color-mix(in srgb, var(--primary) 20%, transparent) のように変数から作る。
+   - ライト/他の配色/他のパターンの切替(data-theme、data-variant)は作らない。
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* ---------- 色(基本) ---------- */
+  --bg: #090b12; /* 背景 */
+  --card: rgba(255, 255, 255, 0.05); /* 面(すりガラス風の半透明) */
+  --text: #dcdfee;
+  --muted: #8e95b0; /* 薄い文字 */
+  --primary: #a5b4f0; /* 主ボタン・強調 */
+  --on-primary: #0e1226;
+  --danger: #ec9a92; /* 中断・警告 */
+  --line: rgba(255, 255, 255, 0.08); /* 装飾の罫線 */
+  --line-strong: rgba(200, 210, 255, 0.46); /* 入力枠など、境界が情報になる線 */
+  --tint: rgba(150, 168, 245, 0.16); /* 淡い面(チップ、グラフの棒、アイコンの背景) */
+  --grain: 0.012; /* 紙のざらつきの濃さ */
+
+  /* ---------- 色(B「薄明」の質感) ---------- */
+  --app-bg: radial-gradient(120% 52% at 50% -6%, rgba(104, 126, 255, 0.24), transparent 62%),
+    radial-gradient(80% 36% at 105% 102%, rgba(132, 104, 214, 0.14), transparent 60%), #090b12;
+  --card-edge: rgba(255, 255, 255, 0.1); /* カードのふち */
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 28px -14px rgba(0, 0, 0, 0.6);
+  --glass-blur: blur(16px) saturate(1.2);
+  --rule: rgba(200, 210, 255, 0.24); /* 点線・区切り線 */
+  --tile-bg: linear-gradient(155deg, rgba(150, 170, 255, 0.36), rgba(112, 132, 235, 0.14)); /* ホームの主入口 */
+  --tile-edge: rgba(196, 208, 255, 0.42);
+  --tile-fg: #f2f4ff;
+  --tile-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 14px 30px -16px rgba(104, 126, 255, 0.6);
+  --tile-icon-edge: rgba(242, 244, 255, 0.7);
+  --icon-bg: rgba(255, 255, 255, 0.08);
+  --btn-bg: rgba(255, 255, 255, 0.05);
+  --btn-primary-bg: linear-gradient(160deg, rgba(150, 170, 255, 0.38), rgba(112, 132, 235, 0.18));
+  --btn-primary-edge: rgba(196, 208, 255, 0.5);
+  --btn-primary-fg: #f2f4ff;
+  --btn-primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 10px 22px -12px rgba(104, 126, 255, 0.6);
+  --tab-bg: rgba(12, 14, 24, 0.55);
+  --tab-blur: blur(18px) saturate(1.2);
+  --sheet-bg: rgba(18, 21, 36, 0.78);
+  --sheet-blur: blur(22px) saturate(1.2);
+  --scrim: rgba(4, 5, 9, 0.58);
+  --digit-glow: 0 0 30px rgba(150, 170, 255, 0.38); /* 大きな数字の淡い光 */
+  --dot-glow: 0 0 10px currentColor; /* 計測中の点 */
+  --frame: rgba(200, 210, 255, 0.18); /* PCで見るときのスマホの枠 */
+
+  /* ---------- フォント(古書) ---------- */
+  --font-heading: 'Zen Old Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --font-body: 'Klee One', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --font-num: 'Courier Prime', 'Courier New', ui-monospace, monospace;
+
+  /* ---------- 寸法 ---------- */
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --gap: 12px;
+  --pad: 20px; /* 画面の左右の余白 */
+  --tap: 52px; /* ボタンの高さ(44px以上) */
+
+  /* ---------- 動き ---------- */
+  --t-press: 120ms; /* 押したときの反応 */
+  --t-move: 240ms; /* 画面や状態の切り替え */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}

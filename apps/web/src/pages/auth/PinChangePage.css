@@ -1,0 +1,35 @@
+/* PINの変更(PinChangePage)。共通の部分は auth.css。色は var(--...) のみ。 */
+
+.p-pin .view {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ---------- 上部(戻る / ステップの位置) ---------- */
+.p-pin .top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+.p-pin .top .count {
+  margin-left: auto;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.p-pin .step-title {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.p-pin .step-title .h2 {
+  margin-top: 8px;
+}
+
+/* ---------- 完了 ---------- */
+.p-pin .done-foot {
+  margin-top: auto;
+}

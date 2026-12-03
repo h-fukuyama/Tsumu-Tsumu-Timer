@@ -1,0 +1,121 @@
+/* 新規(S02)の固有のスタイル。全ページのCSSは結合されるので、必ず .p-start の下に書く。色は var(--...) のみ。 */
+
+.p-start {
+  /* 読み込み時に、上から順に少し遅れて現れる(240ms。reduced-motion は base.css が無効化) */
+  & .rise {
+    animation: p-start-rise var(--t-move) var(--ease) backwards;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+
+  /* 入力のまとまり */
+  & .form {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+  & .group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  & .section-title label {
+    cursor: inherit;
+  }
+
+  /* カテゴリの選択(チップ。ui の Chip を、PoC の見た目に合わせる) */
+  & .picks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  & .pick {
+    min-height: 44px;
+    padding: 0 20px;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--text);
+    background: transparent;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 999px;
+    transition:
+      background var(--t-press) var(--ease),
+      border-color var(--t-press) var(--ease),
+      transform var(--t-press) var(--ease);
+  }
+  & .pick:active {
+    transform: translateY(1px);
+  }
+  & .pick[aria-pressed='true'] {
+    color: var(--text);
+    background: color-mix(in srgb, var(--primary) 22%, transparent);
+    border-color: var(--primary);
+  }
+
+  /* カテゴリの追加(常に表示) */
+  & .add-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  & .add-row .grow {
+    min-width: 0;
+  }
+  & .add-row .btn {
+    flex: none;
+    min-height: var(--tap);
+    padding: 0 20px;
+  }
+
+  /* 詳細(入力欄。エラーの行は出るときだけ) */
+  & .group > .ui-field {
+    gap: 12px;
+  }
+
+  /* これまでの詳細(リスト。タップで入力欄に入る) */
+  & .suggest {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 8px;
+  }
+  & .suggest > .label {
+    margin-bottom: 2px;
+  }
+  & .suggest-list > li {
+    padding: 0;
+  }
+  & .suggest-list button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0;
+    font-size: 0.9375rem;
+    text-align: left;
+    color: var(--text);
+    background: transparent;
+    border: 0;
+    transition: color var(--t-press) var(--ease);
+  }
+  & .suggest-list button:active .st-title {
+    color: var(--primary);
+  }
+  & .suggest-list .st-title {
+    flex: 1;
+    min-width: 0;
+  }
+  & .suggest-list .st-state {
+    flex: none;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+}
+
+@keyframes p-start-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

@@ -1,0 +1,476 @@
+/* 記録(S08)・カテゴリ詳細(S09)・タスク詳細(S10)・分析(S14)の画面固有のCSS。
+   全ページのCSSは1つに結合されて全体に効くので、必ず根のクラスの下に書く。
+   .p-rec = 4画面に共通の根。.p-records / .p-category / .p-task / .p-analysis = 画面ごとの根。
+   色は var(--...) のみ。 */
+
+/* ---------- 共通 ---------- */
+.p-rec .rec-head {
+  gap: 14px;
+}
+
+/* 合計(数字は大きく、単位だけ小さく) */
+.p-rec .rec-total {
+  --u: 1rem;
+  margin-top: 2px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.p-rec .rec-total .num {
+  font-size: 3rem;
+}
+
+/* 傾向 */
+.p-rec .rec-tv {
+  --u: 0.875rem;
+  margin-top: 2px;
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.p-rec .rec-tv .num {
+  font-size: 1.75rem;
+  font-weight: 400;
+}
+.p-rec .rec-total-row {
+  align-items: flex-end;
+}
+.p-rec .rec-total-label {
+  color: var(--text);
+}
+.p-rec .rec-tv-sub {
+  text-align: right;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+/* タスク一覧(行全体がタスク詳細へのリンク) */
+.p-rec .rec-tasks {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+.p-rec .rec-tasks .list > li {
+  padding: 0;
+}
+.p-rec .rec-trow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 14px 0;
+  color: var(--text);
+  text-decoration: none;
+}
+.p-rec .rec-tname {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.p-rec .rec-tname b {
+  font-weight: 700;
+}
+.p-rec .rec-trow--category .rec-tname {
+  font-weight: 700;
+}
+.p-rec .rec-tmeta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 2px;
+}
+.p-rec .rec-tmeta .status {
+  font-size: 0.8125rem;
+}
+.p-rec .rec-ttime {
+  flex: none;
+  font-size: 1.0625rem;
+}
+.p-rec .rec-go {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
+/* ---------- 記録 ---------- */
+.p-records .rec-ratio {
+  display: flex;
+  height: 12px;
+  margin-top: 16px;
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+}
+.p-records .rec-ratio > i {
+  display: block;
+  flex: none;
+  width: 0;
+  height: 100%;
+  transition: width var(--t-move) var(--ease);
+}
+/* 内訳の色。1つ目=主色、2つ目=淡い面、3つ目以降は主色を薄めていく(名前も必ず併記する) */
+.p-records [data-i='0'] {
+  background: var(--primary);
+}
+.p-records [data-i='1'] {
+  background: var(--tint);
+}
+.p-records [data-i='2'] {
+  background: color-mix(in srgb, var(--primary) 55%, transparent);
+}
+.p-records [data-i='3'] {
+  background: color-mix(in srgb, var(--primary) 30%, transparent);
+}
+.p-records .rec-ratio > i:not([data-i='0']) {
+  border-left: 1px solid var(--line-strong);
+}
+.p-records .rec-legend {
+  display: grid;
+  /* PoC と同じ2列(幅が狭くても1列にしない)。長い名前は、列の中で省略する(minmax(0, 1fr)) */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+.p-records .rec-legend > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+/* 時間は折り返さない(省略されるのは名前だけ)。PoC と同じく、時間は名前のすぐ右に置く */
+.p-records .rec-legend > li > .num {
+  flex: none;
+  white-space: nowrap;
+}
+/* 名前がカテゴリ詳細へのリンク(タップ領域は44px。見た目の高さは増やさず、上下の負のマージンで補う) */
+.p-records .rec-legend__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  margin: -10px 0;
+  color: var(--text);
+  text-decoration: none;
+}
+.p-records .rec-sw {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.p-records .rec-sw:not([data-i='0']) {
+  border: 1px solid var(--line-strong);
+}
+.p-records .rec-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* 記録がまだないときの案内 */
+.p-records .rec-empty {
+  margin: 0;
+  padding: 12px 0;
+  font-size: 0.9375rem;
+  line-height: 1.9;
+  text-align: center;
+  color: var(--muted);
+}
+.p-records .rec-empty .nobr {
+  white-space: nowrap;
+}
+.p-records .rec-note {
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+/* ---------- カテゴリ詳細 ---------- */
+.p-category .rec-back {
+  align-self: flex-start;
+  margin-top: -8px;
+  margin-bottom: -10px;
+}
+.p-category .rec-total {
+  margin-top: 4px;
+}
+.p-category .rec-h1 {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- タスク詳細 ---------- */
+.p-task {
+  min-width: 0;
+}
+.p-task .tk-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.p-task .tk-title {
+  overflow-wrap: anywhere;
+}
+.p-task .tk-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.p-task .tk-total {
+  display: block;
+  margin-top: 2px;
+  font-size: 2.75rem;
+  line-height: 1.15;
+}
+.p-task .tk-trim {
+  display: block;
+  margin-top: 2px;
+}
+.p-task .tk-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dotted var(--line-strong);
+}
+.p-task .tk-pair .tk-val {
+  display: block;
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+.p-task .tk-pair .tk-val small {
+  margin-left: 2px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.p-task .tk-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.p-task .tk-section .section-title:focus {
+  outline: none;
+}
+.p-task .tk-sessions > li {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 16px 0;
+}
+.p-task .tk-s-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.p-task .tk-s-no {
+  display: flex;
+  flex-direction: column;
+}
+.p-task .tk-s-time {
+  text-align: right;
+}
+.p-task .tk-s-time .num {
+  display: block;
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+.p-task .tk-s-time small {
+  display: block;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.p-task .tk-s-sub {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.p-task .tk-memo-wrap {
+  display: flex;
+  gap: 10px;
+}
+.p-task .tk-memo-wrap .label {
+  flex: none;
+  line-height: 1.8;
+}
+.p-task .tk-memo {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.p-task .tk-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.p-task .tk-empty {
+  margin: 0;
+  padding: 18px 0 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.p-task .tk-empty-note {
+  margin: 4px 0 0;
+  padding-bottom: 18px;
+}
+/* タスクの削除(小さな文字のボタン) */
+.p-task .tk-delete {
+  align-self: center;
+  min-height: 44px;
+  margin-top: auto;
+  padding: 0 16px;
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  color: var(--danger);
+  background: none;
+  border: 0;
+  border-radius: var(--r-sm);
+}
+
+/* ---------- 分析 ---------- */
+.p-analysis .ana-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.p-analysis .ana-back {
+  flex: none;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  margin-left: -12px;
+  padding: 0;
+  border-radius: 50%;
+}
+.p-analysis .ana-back:active {
+  background: var(--tint);
+}
+.p-analysis .ana-back svg {
+  width: 22px;
+  height: 22px;
+}
+.p-analysis .ana-scope {
+  margin: 2px 0 0;
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+}
+
+/* 結果のカード。状態が変わっても、高さが大きく跳ねないようにする */
+.p-analysis .ana {
+  display: flex;
+  flex-direction: column;
+  min-height: 15rem;
+  padding: 24px 22px;
+}
+.p-analysis .ana-view {
+  animation: ana-fade var(--t-move) var(--ease) backwards;
+}
+@keyframes ana-fade {
+  from {
+    opacity: 0;
+  }
+}
+.p-analysis .ana-title {
+  margin: 0 0 14px;
+  font-size: 1.25rem;
+  letter-spacing: 0.04em;
+}
+.p-analysis .ana-body {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 2;
+  letter-spacing: 0.03em;
+}
+.p-analysis .ana-body .num {
+  font-size: 0.95em;
+  margin: 0 0.1em;
+}
+
+/* 一言のみの状態(読み込み中・上限・失敗) */
+.p-analysis .ana-quiet {
+  margin-block: auto; /* 一言のみの状態だけ、縦に中央寄せ(結果は上寄せ) */
+  text-align: center;
+  line-height: 1.9;
+  letter-spacing: 0.04em;
+}
+.p-analysis .ana-quiet p {
+  margin: 0;
+}
+.p-analysis .ana-dots {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.p-analysis .ana-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  opacity: 0.25;
+  animation: ana-glow 1.5s var(--ease) infinite;
+  animation-delay: calc(var(--d) * 250ms);
+}
+@keyframes ana-glow {
+  0%,
+  50%,
+  100% {
+    opacity: 0.25;
+  }
+  20% {
+    opacity: 1;
+  }
+}
+
+/* 根拠の数字(面は足さず、点線の罫線で区切る) */
+.p-analysis .ana-facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  padding: 14px 0;
+  list-style: none;
+  border-top: 1px dotted var(--line-strong);
+  border-bottom: 1px dotted var(--line-strong);
+}
+.p-analysis .ana-facts li {
+  padding: 0 4px;
+  text-align: center;
+}
+.p-analysis .ana-facts li + li {
+  border-left: 1px dotted var(--line-strong);
+}
+.p-analysis .ana-facts .label {
+  display: block;
+  margin-bottom: 6px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.p-analysis .ana-fact {
+  display: block;
+  font-size: 1.125rem;
+  white-space: nowrap;
+}
+.p-analysis .ana-fact .unit {
+  font-size: 0.8em;
+  margin-left: 0.1em;
+}
+.p-analysis .ana-note {
+  margin: 0;
+  text-align: center;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  opacity: 0.8;
+}

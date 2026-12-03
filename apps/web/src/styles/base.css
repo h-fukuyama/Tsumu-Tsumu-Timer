@@ -1,0 +1,232 @@
+/* ==========================================================================
+   基本: リセット、文字、アプリの枠(スマホは全面、PCは中央に幅480px)、補助クラス
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--bg);
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+a {
+  color: var(--primary);
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+[tabindex='-1']:focus {
+  outline: none;
+}
+
+/* ---------- アプリの枠 ---------- */
+.app-stage {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.phone {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--app-bg);
+  overflow: hidden;
+  isolation: isolate;
+  padding-top: env(safe-area-inset-top);
+}
+@media (min-width: 560px) {
+  .app-stage {
+    padding: 24px 0;
+  }
+  .phone {
+    max-width: 480px;
+    height: 880px;
+    max-height: calc(100vh - 48px);
+    max-height: calc(100dvh - 48px);
+    padding-top: 0;
+    border: 1px solid var(--frame);
+    border-radius: 36px;
+    box-shadow: 0 28px 64px -28px rgba(0, 0, 0, 0.85);
+  }
+}
+/* 紙のざらつき(背景にだけ薄く敷く) */
+.phone::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--grain);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+}
+/* スクロール領域。ページの中身は、ここに直接(または .page の中に)置く */
+.screen {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 28px var(--pad) 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.screen:focus {
+  outline: none;
+}
+/* ページの根(.screen と同じ縦並び。画面固有のCSSは、この要素のクラスの下に書く) */
+.page {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.page--center {
+  justify-content: center;
+}
+
+/* ---------- 文字 ---------- */
+.h1 {
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+}
+.h2 {
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.label {
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 0.875rem;
+}
+.note {
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--muted);
+}
+/* 数字は等幅で、桁が動いてもぶれない */
+.num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+/* 数字+単位。単位だけ小さく、本文フォントにする(<span class="num">2</span><span class="unit">時間</span>) */
+.unit {
+  font-family: var(--font-body);
+  font-size: var(--u, 0.85em);
+  letter-spacing: 0;
+  margin: 0 0.18em 0 0.06em;
+}
+.unit:last-child {
+  margin-right: 0;
+}
+.timer-xl {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(3.25rem, 17vw, 4.25rem);
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-align: center;
+  text-shadow: var(--digit-glow);
+  transition: text-shadow var(--t-move) var(--ease);
+}
+/* 中断中は、数字の光を消して静かにする(PoC と同じ)。計測画面の transition(色・不透明度)にも、光を加える */
+[data-state='paused'] .timer-xl {
+  text-shadow: none;
+}
+.p-timer[data-state] .timer-xl {
+  transition: color var(--t-move) var(--ease), opacity var(--t-move) var(--ease), text-shadow var(--t-move) var(--ease);
+}
+
+/* ---------- 補助 ---------- */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+.cluster {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+}
+.between {
+  justify-content: space-between;
+}
+.center {
+  text-align: center;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.ellipsis {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.spacer {
+  flex: 1;
+  min-height: 8px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- 動き: 止める設定のときは、すべて止める ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

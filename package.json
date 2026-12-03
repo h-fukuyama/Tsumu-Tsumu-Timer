@@ -14,6 +14,11 @@
     "build": "npm run build -w @study-timer/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "db:migrate:local": "npm run db:migrate:local -w @study-timer/api"
+    "db:migrate:local": "npm run db:migrate:local -w @study-timer/api",
+    "e2e": "npm run e2e -w @study-timer/web",
+    "e2e:only": "npm run e2e:only -w @study-timer/web"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
   }
 }

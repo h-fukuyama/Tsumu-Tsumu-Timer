@@ -1,0 +1,222 @@
+/* 計測ホーム(S01)の固有のスタイル。全ページのCSSは結合されるので、必ず .p-home の下に書く。色は var(--...) のみ。 */
+
+.p-home {
+  /* 読み込み時に、上から順に少し遅れて現れる(240ms。reduced-motion は base.css が無効化) */
+  & .rise {
+    animation: p-home-rise var(--t-move) var(--ease) backwards;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+
+  /* 計測中のバナー(押すと計測へ戻る) */
+  & .banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 10px 16px;
+    color: var(--text);
+    text-decoration: none;
+  }
+  & .banner > svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--muted);
+  }
+  & .banner .status {
+    flex: none;
+  }
+
+  /* 今日の合計 */
+  & .today {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  & .today-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  & .today .date {
+    font-family: var(--font-heading);
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.06em;
+  }
+  & .pending {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 4px 0 12px;
+    margin-right: -4px;
+    text-decoration: none;
+  }
+  & .today-total {
+    min-height: 1.1em;
+    font-size: clamp(3rem, 15vw, 3.75rem);
+    line-height: 1.1;
+  }
+  & .today-total > span {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+  }
+  & .today-total .num {
+    text-shadow: var(--digit-glow);
+  }
+  & .today-total .unit {
+    margin: 0 8px 0 0;
+    font-family: var(--font-heading);
+    font-size: 1.125rem;
+    color: var(--muted);
+  }
+  & .today-total .unit:last-child {
+    margin-right: 0;
+  }
+  & .today .ticks {
+    margin-top: 10px;
+  }
+
+  /* ベント: 主操作の「新規」をひとまわり大きく */
+  & .bento--home {
+    grid-template-columns: 1.4fr 1fr;
+  }
+  & .tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
+    min-height: 148px;
+    padding: 18px;
+    color: var(--text);
+    text-decoration: none;
+    transition:
+      transform var(--t-press) var(--ease),
+      opacity var(--t-press) var(--ease);
+  }
+  & .tile:active {
+    transform: translateY(2px);
+  }
+  & .tile.is-disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  & .tile.is-disabled:active {
+    transform: none;
+  }
+  & .tile-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+  & .tile-icon svg {
+    width: 24px;
+    height: 24px;
+  }
+  & .tile-name {
+    font-family: var(--font-heading);
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.04em;
+  }
+  & .tile-desc {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+  /* B「薄明」: 光を帯びた半透明の面 */
+  & .tile--primary {
+    color: var(--tile-fg);
+    background: var(--tile-bg);
+    border: 1px solid var(--tile-edge);
+    box-shadow: var(--tile-shadow);
+  }
+  & .tile--primary .tile-icon {
+    border: 1.5px solid var(--tile-icon-edge);
+  }
+  & .tile--tint {
+    border-color: var(--card-edge);
+  }
+  & .tile--tint .tile-icon {
+    color: var(--primary);
+    background: var(--icon-bg);
+    border: 1px solid transparent;
+  }
+  & .tile--tint .tile-desc {
+    color: var(--muted);
+  }
+
+  /* セクション */
+  & .section {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  /* 中断中の行 */
+  & .paused-time {
+    font-size: 1.375rem;
+    line-height: 1.3;
+    color: var(--text);
+  }
+  & .nb {
+    white-space: nowrap;
+  }
+  & .row-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: none;
+    width: 132px;
+  }
+  & .row-actions .btn {
+    width: 100%;
+    padding: 0 10px;
+    font-size: 0.8125rem;
+    letter-spacing: 0.02em;
+  }
+  & .row-actions .btn--primary-quiet {
+    font-size: 0.9375rem;
+  }
+
+  /* 途中のタスクの行(行全体が再開への入口) */
+  & .hold-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    color: inherit;
+    text-decoration: none;
+  }
+  & .hold-link svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--muted);
+  }
+  & .list > li.hold {
+    padding: 6px 0;
+  }
+  & .hold-link:active .h2 {
+    color: var(--primary);
+  }
+}
+
+@keyframes p-home-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.p-home .ui-msg {
+  text-align: left;
+  text-wrap: pretty;
+}

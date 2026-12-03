@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-e2e/
 .wrangler/
 .dev.vars
 *.log
@@ -8,3 +9,10 @@ dist/
 .env.*
 !.env.example
 Thumbs.db
+
+# E2E(Playwright)・作業中の画像
+apps/web/.artifacts/
+playwright-report/
+test-results/
+blob-report/
+.playwright/

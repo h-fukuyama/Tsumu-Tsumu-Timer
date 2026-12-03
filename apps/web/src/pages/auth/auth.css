@@ -1,0 +1,82 @@
+/* 登録・ログイン(LoginPage)と PINの変更(PinChangePage)で共通の部分。
+   根の要素に `p-auth` を付けて、その下だけに効かせる。画面固有の部分は、それぞれの CSS に書く。 */
+
+/* やわらかい出現(240ms)。base.css の reduced-motion で止まる */
+.p-auth .enter {
+  animation: p-auth-enter var(--t-move) var(--ease) backwards;
+}
+@keyframes p-auth-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.p-auth [tabindex='-1']:focus {
+  outline: none;
+}
+
+/* 戻る(PoC は幅60px・余白なし) */
+.p-auth .ui-back {
+  gap: 2px;
+  min-width: 60px;
+  margin-left: 0;
+  padding: 0;
+}
+
+/* PIN入力(下寄せ) */
+.p-auth .pin-area {
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+}
+.p-auth .pin-area .ui-pinpad {
+  gap: 12px;
+}
+.p-auth .pin-area .ui-msg {
+  min-height: 2.8em;
+}
+.p-auth .pin-area .ui-pinpad.is-locked .pin-dots {
+  opacity: 0.5;
+}
+.p-auth .keypad button {
+  height: 56px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+}
+.p-auth .keypad button:disabled {
+  opacity: 0.4;
+}
+.p-auth .keypad button:disabled:active {
+  background: var(--card);
+  transform: none;
+}
+@media (max-height: 700px) {
+  .p-auth .keypad button {
+    height: 50px;
+  }
+}
+
+/* 完了 */
+.p-auth .done {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+}
+.p-auth .done-ring {
+  width: 64px;
+  height: 64px;
+  color: var(--primary);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

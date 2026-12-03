@@ -1,0 +1,119 @@
+/* ==== S06 今回はここまで / S07 タスクの完了 / 確定後(PoC 03-finish.html の画面固有のCSS)====
+   全ページのCSSは1つに結合されるので、すべて .p-finish の下に書く。
+   時間の調整部品(−5分 / +5分 とスライダー)は、共通の ui/Stepper(.ui-stepper)を使う。 */
+
+.p-finish {
+  min-width: 0;
+}
+.p-finish .step {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  flex: 1;
+}
+.p-finish .step h1:focus {
+  outline: none;
+}
+
+/* ステップの切替: 240msのやわらかいスライド+フェード(reduced-motion は base.css で無効) */
+.p-finish .step.in-fwd {
+  animation: p-finish-in-fwd var(--t-move) var(--ease) both;
+}
+.p-finish .step.in-back {
+  animation: p-finish-in-back var(--t-move) var(--ease) both;
+}
+@keyframes p-finish-in-fwd {
+  from {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+}
+@keyframes p-finish-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-22px);
+  }
+}
+
+/* 見出しまわり */
+.p-finish .head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.p-finish .hold-head {
+  margin-top: 12px;
+}
+
+/* 数字の対 */
+.p-finish .pair {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 16px;
+}
+.p-finish .pair .big {
+  font-size: 2rem;
+  line-height: 1.2;
+  display: block;
+  margin-top: 2px;
+}
+.p-finish .pair .big small {
+  font-size: 1rem;
+  margin-left: 2px;
+  color: var(--muted);
+}
+.p-finish .card .foot {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dotted var(--line-strong);
+}
+
+/* 行(ラベルと値) */
+.p-finish .rows > li {
+  padding: 12px 0;
+}
+.p-finish .rows > li > span:last-child {
+  text-align: right;
+}
+.p-finish .rows .val {
+  font-size: 1.125rem;
+}
+.p-finish .rows .val.lg {
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+.p-finish .rows small.sub {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-align: right;
+}
+
+/* ボタン群 */
+.p-finish .actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 確定後 */
+.p-finish .done-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+.p-finish .done-head .stamp {
+  flex: none;
+  font-size: 1.125rem;
+}
+
+/* 幅360でも、−5分 / +5分 が左右の余白の内側に収まるようにする(値の文字を、狭いときだけ小さく) */
+.p-finish .ui-stepper__row .btn {
+  flex: none;
+}
+.p-finish .ui-stepper__value {
+  min-width: 0;
+  font-size: clamp(1.75rem, 9vw, 2.25rem);
+}

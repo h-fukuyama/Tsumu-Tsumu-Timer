@@ -1,0 +1,879 @@
+/* ==========================================================================
+   部品の見た目(design/poc の共通クラス + B「薄明」の上書きを、1つにまとめたもの)
+   PoCの共通クラス(.btn .card .bento .chip .status .stamp .ticks .list .avatar .field .pin-dots
+   .keypad .tabbar .scrim .sheet .dialog .switch .segmented .toast)はそのままの名前で使える。
+   ui/ のコンポーネントで新しく足したものは、ui- で始まる名前にして、画面固有のCSSと衝突しないようにしている。
+   ========================================================================== */
+
+/* ---------- ボタン ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--tap);
+  padding: 0 22px;
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  text-decoration: none;
+  background: var(--btn-bg);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-md);
+  transition: transform var(--t-press) var(--ease), box-shadow var(--t-press) var(--ease),
+    background var(--t-press) var(--ease);
+}
+.btn:active {
+  transform: translateY(2px);
+}
+.btn--primary {
+  color: var(--btn-primary-fg);
+  background: var(--btn-primary-bg);
+  border-color: var(--btn-primary-edge);
+  box-shadow: var(--btn-primary-shadow);
+}
+.btn--primary:active {
+  box-shadow: none;
+}
+.btn--ghost {
+  background: transparent;
+}
+.btn--danger {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: transparent;
+}
+.btn--block {
+  width: 100%;
+}
+.btn--sm {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 0.9375rem;
+}
+.btn--round {
+  width: 76px;
+  height: 76px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.8125rem;
+}
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+/* ボタン内のアイコン */
+.btn svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- 面 ---------- */
+.card {
+  background: var(--card);
+  border: 1px solid var(--card-edge);
+  border-radius: var(--r-lg);
+  padding: 16px 18px;
+  box-shadow: var(--card-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.card--tint {
+  background: var(--tint);
+  border-color: transparent;
+}
+/* ベント: 大きさの違うカードを2列に並べる */
+.bento {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap);
+}
+.span-2 {
+  grid-column: span 2;
+}
+
+/* セクション見出し: 小さなラベル + 細い線 */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+}
+.section-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+}
+
+/* ---------- 状態 ---------- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 12px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--tint);
+  border-radius: 999px;
+}
+/* 絞り込みなどに使う押せるチップ(<button class="chip chip--pick" aria-pressed>) */
+.chip--pick {
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: 0.9375rem;
+  border: 1.5px solid transparent;
+  transition: background var(--t-press) var(--ease), border-color var(--t-press) var(--ease);
+}
+.chip--pick[aria-pressed='true'] {
+  color: var(--primary);
+  background: var(--card);
+  border-color: var(--primary);
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.status::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.status--running {
+  color: var(--primary);
+}
+.status--paused {
+  color: var(--danger);
+}
+.status--hold {
+  color: var(--muted);
+}
+.status--done {
+  color: var(--text);
+}
+/* 計測中だけ、ゆっくり呼吸する点(reduced-motion では止める) */
+.status--running::before {
+  animation: breathe 2.8s ease-in-out infinite;
+  box-shadow: var(--dot-glow);
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* 完了のスタンプ(1画面に1〜2個まで) */
+.stamp {
+  display: inline-block;
+  padding: 4px 16px;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--danger);
+  border: 2px solid var(--danger);
+  border-radius: 6px;
+  transform: rotate(-4deg);
+  opacity: 0.9;
+}
+
+/* 計器風の目盛り(装飾。1画面に1か所まで) */
+.ticks {
+  height: 14px;
+  background-image: repeating-linear-gradient(to right, var(--line-strong) 0 1px, transparent 1px 8px),
+    repeating-linear-gradient(to right, var(--line-strong) 0 1.5px, transparent 1.5px 40px);
+  background-size: 100% 6px, 100% 14px;
+  background-repeat: no-repeat;
+  background-position: left bottom, left bottom;
+  opacity: 0.7;
+}
+
+/* ---------- リスト(点線の罫線) ---------- */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.list > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px dotted var(--rule);
+}
+.list > li:last-child {
+  border-bottom: 0;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--tint);
+  background-size: cover;
+  background-position: center;
+  border-radius: 50%;
+}
+.avatar--sm {
+  width: 32px;
+  height: 32px;
+  font-size: 0.875rem;
+}
+.avatar--lg {
+  width: 64px;
+  height: 64px;
+  font-size: 1.5rem;
+}
+.avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- 入力 ---------- */
+.field {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 16px;
+  color: var(--text);
+  background: var(--btn-bg);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-md);
+}
+textarea.field {
+  padding: 12px 16px;
+  min-height: 96px;
+  resize: none;
+  line-height: 1.7;
+}
+.field::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
+}
+.field:disabled {
+  opacity: 0.55;
+}
+.field[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+/* ラベル+入力+エラーのまとまり(ui/Field) */
+.ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ui-field__err {
+  min-height: 1.6em;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--danger);
+}
+/* 静かなメッセージ(ui/Message)。エラーは --danger、案内は --muted */
+.ui-msg {
+  min-height: 1.6em;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--danger);
+}
+.ui-msg--muted {
+  color: var(--muted);
+}
+
+/* PIN入力 */
+.pin-dots {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+.pin-dots i {
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+  transition: background var(--t-press) var(--ease);
+}
+.pin-dots i.on {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.keypad button {
+  height: 60px;
+  font-family: var(--font-num);
+  font-size: 1.5rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  transition: background var(--t-press) var(--ease), transform var(--t-press) var(--ease);
+}
+.keypad button:active {
+  background: var(--tint);
+  transform: translateY(1px);
+}
+.keypad button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.keypad svg {
+  width: 26px;
+  height: 26px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ui-pinpad {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.ui-pinpad.is-locked .pin-dots {
+  opacity: 0.4;
+}
+
+/* ---------- 下部タブ ---------- */
+.tabbar {
+  display: flex;
+  padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+  background: var(--tab-bg);
+  border-top: 1px solid var(--card-edge);
+  -webkit-backdrop-filter: var(--tab-blur);
+  backdrop-filter: var(--tab-blur);
+}
+.tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 52px;
+  padding-top: 6px;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  border-top: 2px solid transparent;
+}
+.tab svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tab.is-active {
+  color: var(--primary);
+  font-weight: 700;
+  border-top-color: var(--primary);
+}
+
+/* ---------- 上部の行(戻る) ---------- */
+.ui-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: -8px;
+}
+.ui-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px 0 0;
+  margin-left: -4px;
+  font-size: 0.9375rem;
+  color: var(--muted);
+  text-decoration: none;
+  background: none;
+  border: 0;
+}
+.ui-back svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ui-topbar__side {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+/* ---------- シート・ダイアログ・スイッチ・切替(共通部品) ----------
+   .phone の中に置く(position: absolute)。ui/Sheet・ui/Dialog が、AppShell の中へ描く。
+   開閉は .is-open を付け外しする(240ms) */
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: var(--scrim);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-move) var(--ease);
+}
+.scrim.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 31;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 92%;
+  overflow-y: auto;
+  padding: 22px var(--pad) calc(22px + env(safe-area-inset-bottom));
+  background: var(--sheet-bg);
+  border-top: 1px solid var(--card-edge);
+  border-radius: 24px 24px 0 0;
+  box-shadow: var(--card-shadow);
+  -webkit-backdrop-filter: var(--sheet-blur);
+  backdrop-filter: var(--sheet-blur);
+  transform: translateY(105%);
+  visibility: hidden;
+  transition: transform var(--t-move) var(--ease), visibility 0s linear var(--t-move);
+}
+.sheet.is-open {
+  transform: none;
+  visibility: visible;
+  transition-delay: 0s;
+}
+/* シートの上端の取っ手 */
+.sheet::before {
+  content: '';
+  align-self: center;
+  flex: none;
+  width: 36px;
+  height: 4px;
+  margin-top: -12px;
+  border-radius: 2px;
+  background: var(--line-strong);
+  opacity: 0.6;
+}
+.dialog {
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  top: 50%;
+  z-index: 31;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 20px 20px;
+  background: var(--sheet-bg);
+  border: 1px solid var(--card-edge);
+  border-radius: var(--r-lg);
+  box-shadow: var(--card-shadow);
+  -webkit-backdrop-filter: var(--sheet-blur);
+  backdrop-filter: var(--sheet-blur);
+  transform: translateY(-46%);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--t-move) var(--ease), transform var(--t-move) var(--ease),
+    visibility 0s linear var(--t-move);
+}
+.dialog.is-open {
+  transform: translateY(-50%);
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+/* スイッチ(<button role="switch" aria-checked="true|false" class="switch">) */
+.switch {
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 32px;
+  padding: 0;
+  background: var(--tint);
+  border: 1.5px solid var(--line-strong);
+  border-radius: 999px;
+  transition: background var(--t-press) var(--ease), border-color var(--t-press) var(--ease);
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform var(--t-move) var(--ease), background var(--t-press) var(--ease);
+}
+.switch[aria-checked='true'] {
+  border-color: var(--primary);
+}
+.switch[aria-checked='true']::after {
+  transform: translateX(24px);
+  background: var(--primary);
+}
+.switch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 切替(セグメント。<div class="segmented"><button aria-pressed="true">…) */
+.segmented {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--tint);
+  border-radius: 999px;
+}
+.segmented button {
+  flex: 1;
+  min-height: 44px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  transition: background var(--t-press) var(--ease), color var(--t-press) var(--ease);
+}
+.segmented button[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--card);
+  border-color: var(--card-edge);
+}
+/* 角のある切替(記録・ログインの「日・週・月」「登録・ログイン」) */
+.segmented--box {
+  gap: 4px;
+  border-radius: var(--r-md);
+}
+.segmented--box button {
+  letter-spacing: 0.12em;
+  color: var(--text);
+  border-width: 1.5px;
+  border-radius: var(--r-sm);
+}
+.segmented--box button[aria-pressed='true'] {
+  border-color: var(--line-strong);
+}
+
+/* 小さな通知(操作の結果を静かに知らせる) */
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 84px;
+  z-index: 32;
+  max-width: calc(100% - 2 * var(--pad));
+  padding: 10px 18px;
+  font-size: 0.875rem;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  background: var(--sheet-bg);
+  border: 1px solid var(--card-edge);
+  border-radius: 999px;
+  box-shadow: var(--card-shadow);
+  -webkit-backdrop-filter: var(--sheet-blur);
+  backdrop-filter: var(--sheet-blur);
+  transform: translate(-50%, 8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-move) var(--ease), transform var(--t-move) var(--ease);
+}
+.toast.is-open {
+  transform: translate(-50%, 0);
+  opacity: 1;
+}
+/* 下部タブのない画面(計測中など)では、下の操作に重ならないよう、上に出す */
+.toast--top {
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  bottom: auto;
+  transform: translate(-50%, -8px);
+}
+.toast--top.is-open {
+  transform: translate(-50%, 0);
+}
+
+/* ---------- 時間の調整部品(ui/Stepper。−5分 / +5分 とスライダー。短くするだけ) ---------- */
+.ui-stepper {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ui-stepper__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ui-stepper__row .btn {
+  min-width: 76px;
+}
+.ui-stepper__value {
+  font-size: 2.25rem;
+  line-height: 1.2;
+  text-align: center;
+}
+.ui-stepper__diff {
+  min-height: 1.5em;
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-align: center;
+}
+.ui-stepper input[type='range'] {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+.ui-stepper__scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+/* ---------- 期間の移動(ui/PeriodNav) ---------- */
+.ui-period {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ui-period__arrow {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+}
+.ui-period__arrow:active {
+  background: var(--tint);
+}
+.ui-period__arrow svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ui-period__arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.ui-period__arrow:disabled:active {
+  background: transparent;
+}
+.ui-period__label {
+  flex: 1;
+  text-align: center;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.ui-period__label .num {
+  font-weight: 400;
+  margin-left: 0.4em;
+}
+
+/* ---------- 棒グラフ(ui/BarChart。素のCSS) ---------- */
+.ui-readout {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  margin-top: 6px;
+}
+.ui-readout__val {
+  font-size: 1.25rem;
+  white-space: nowrap;
+}
+.ui-chart {
+  --cg: 6px;
+  --bw: 62%;
+  --oo: 1px;
+  display: grid;
+  grid-template-columns: 1fr 36px;
+  margin-top: 16px;
+}
+.ui-chart[data-view='day'] {
+  --cg: 2px;
+  --bw: 80%;
+}
+.ui-chart[data-view='month'] {
+  --cg: 2px;
+  --bw: 78%;
+  --oo: 0px;
+}
+.ui-chart__plot {
+  position: relative;
+  height: 150px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ui-chart__gl {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1px dotted var(--line-strong);
+  opacity: 0.6;
+  pointer-events: none;
+}
+.ui-chart__gl--top {
+  bottom: 100%;
+}
+.ui-chart__gl--mid {
+  bottom: 50%;
+}
+.ui-chart__gl--base {
+  bottom: 0;
+  border-top-style: solid;
+  opacity: 0.5;
+}
+.ui-chart__cols {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: var(--cg);
+  align-items: stretch;
+}
+.ui-chart__col {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+/* 週は7本で幅に余裕がないため、ボタンを左右に広げて、タップ領域を44px以上にする(棒の見た目は変えない。
+   広げた分は、隣のボタンと重なるが、選ぶ棒はグラフ全体の押した位置で決まる) */
+.ui-chart[data-view='week'] .ui-chart__col {
+  margin-inline: -7px;
+}
+/* 月は30本で1本が7px前後しかないため、ボタンを左右に19pxずつ広げて44px以上にする
+   (padding で中身の幅は元のまま。選ぶ棒は押した位置で決まる) */
+.ui-chart[data-view='month'] .ui-chart__col {
+  margin-inline: -19px;
+  padding-inline: 19px;
+}
+.ui-chart__bar {
+  width: var(--bw);
+  height: 0;
+  background: var(--tint);
+  border: 1px solid var(--line-strong);
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  transition: height var(--t-move) var(--ease);
+}
+.ui-chart__bar.is-today {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.ui-chart__bar.is-zero {
+  border: 0;
+  border-radius: 1px;
+  background: var(--line-strong);
+  opacity: 0.6;
+}
+.ui-chart__bar.is-zero.is-today {
+  background: var(--primary);
+  opacity: 1;
+}
+.ui-chart__col[aria-pressed='true'] .ui-chart__bar:not(.is-zero) {
+  outline: 1.5px solid var(--primary);
+  outline-offset: var(--oo);
+}
+.ui-chart__yaxis {
+  position: relative;
+}
+.ui-chart__yl {
+  position: absolute;
+  left: 8px;
+  line-height: 1;
+  font-size: 0.6875rem;
+  color: var(--muted);
+  white-space: nowrap;
+  transform: translateY(50%);
+}
+.ui-chart__yl--top {
+  bottom: 100%;
+}
+.ui-chart__yl--mid {
+  bottom: 50%;
+}
+.ui-chart__xaxis {
+  display: flex;
+  gap: var(--cg);
+  margin-top: 8px;
+  min-height: 18px;
+}
+.ui-chart__xc {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+.ui-chart__xc span {
+  flex: none;
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.ui-chart__xc.is-on span {
+  color: var(--text);
+  font-weight: 700;
+}

@@ -1,0 +1,203 @@
+/* みんな(S11 一覧 / S12 他ユーザーの記録)。画面固有のCSS。色は var(--...) のみ。
+   全ページのCSSが結合されて全体に効くので、必ず .p-everyone の下に書く。 */
+
+/* AppShell の .screen の余白を打ち消して、一覧と詳細が枠いっぱいに重なるようにする */
+.p-everyone {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  margin: -28px calc(-1 * var(--pad)) -24px;
+  overflow: hidden;
+}
+
+/* 一覧と詳細を重ねて、240msでスライドさせる */
+.p-everyone .view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px var(--pad) 24px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  transition: transform var(--t-move) var(--ease), opacity var(--t-move) var(--ease), visibility 0s linear 0s;
+}
+.p-everyone .view:focus {
+  outline: none;
+}
+.p-everyone .view--detail {
+  transform: translateX(100%);
+  opacity: 0;
+  visibility: hidden;
+  transition: transform var(--t-move) var(--ease), opacity var(--t-move) var(--ease), visibility 0s linear var(--t-move);
+}
+.p-everyone.is-detail .view--list {
+  transform: translateX(-28%);
+  opacity: 0;
+  visibility: hidden;
+  transition: transform var(--t-move) var(--ease), opacity var(--t-move) var(--ease), visibility 0s linear var(--t-move);
+}
+.p-everyone.is-detail .view--detail {
+  transform: translateX(0);
+  opacity: 1;
+  visibility: visible;
+  transition: transform var(--t-move) var(--ease), opacity var(--t-move) var(--ease), visibility 0s linear 0s;
+}
+.p-everyone.no-anim .view,
+.p-everyone.no-anim .view * {
+  transition: none !important;
+}
+
+/* ---------- 一覧 ---------- */
+.p-everyone .users > li {
+  padding: 0;
+}
+.p-everyone .row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 72px;
+  padding: 14px 0;
+  text-align: left;
+  color: inherit;
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-sm);
+  transition: background var(--t-press) var(--ease);
+}
+.p-everyone .row:active {
+  background: var(--tint);
+}
+.p-everyone .row .chev {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  stroke: var(--muted);
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.p-everyone .row-name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 700;
+}
+.p-everyone .row-self {
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+.p-everyone .row-meta {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.p-everyone .empty {
+  padding: 32px 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+/* ---------- 詳細 ---------- */
+.p-everyone .back {
+  align-self: flex-start;
+  margin-left: -8px;
+  padding: 0 12px 0 6px;
+  color: var(--muted);
+}
+.p-everyone .back svg {
+  width: 18px;
+  height: 18px;
+}
+.p-everyone .profile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.p-everyone .profile .avatar {
+  width: 72px;
+  height: 72px;
+  font-size: 1.75rem;
+}
+.p-everyone .profile-name {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.p-everyone .profile-name .chip {
+  align-self: flex-start;
+}
+.p-everyone .total {
+  font-size: 2.5rem;
+  line-height: 1.2;
+}
+.p-everyone .total .unit,
+.p-everyone .cat-time .unit {
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  color: var(--muted);
+  margin: 0 2px;
+}
+.p-everyone .cats {
+  margin-top: 16px;
+}
+.p-everyone .cat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.p-everyone .cat + .cat {
+  margin-top: 16px;
+}
+.p-everyone .cat-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.p-everyone .cat-time {
+  font-size: 1.125rem;
+}
+.p-everyone .bar {
+  height: 6px;
+  background: var(--tint);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.p-everyone .bar > i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--primary);
+  border-radius: 999px;
+  transition: width var(--t-move) var(--ease);
+}
+.p-everyone .task-sub {
+  font-size: 0.8125rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.p-everyone .task-title {
+  font-weight: 700;
+}
+.p-everyone .task-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+}
+.p-everyone .task-side .status {
+  font-size: 0.8125rem;
+}
+.p-everyone .foot-note {
+  font-size: 0.8125rem;
+  color: var(--muted);
+  text-align: center;
+  padding-top: 4px;
+}

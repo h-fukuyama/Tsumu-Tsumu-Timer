@@ -1,0 +1,125 @@
+/* 再開(S03 / S05)の固有のスタイル。全ページのCSSは結合されるので、必ず .p-resume の下に書く。色は var(--...) のみ。 */
+
+.p-resume {
+  & .step {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    flex: 1;
+  }
+
+  /* ステップの切替: 240msのやわらかいスライド+フェード(reduced-motion は base.css が無効化) */
+  & .step.in-fwd {
+    animation: p-resume-in-fwd var(--t-move) var(--ease) both;
+  }
+  & .step.in-back {
+    animation: p-resume-in-back var(--t-move) var(--ease) both;
+  }
+
+  /* ---------- 1. 途中のタスクの一覧(行全体がボタン) ---------- */
+  & .choices {
+    display: flex;
+    flex-direction: column;
+  }
+  & .choice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 76px;
+    padding: 14px 4px 14px 0;
+    text-align: left;
+    color: var(--text);
+    background: transparent;
+    border: 0;
+    border-bottom: 1px dotted var(--line-strong);
+    border-radius: 0;
+  }
+  & .choice:last-child {
+    border-bottom-color: transparent;
+  }
+  & .choice:active .h2 {
+    color: var(--primary);
+  }
+  & .choice:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  & .choice .body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+  }
+  & .choice .status {
+    margin-top: 2px;
+    font-size: 0.8125rem;
+  }
+  & .choice > svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--muted);
+  }
+
+  /* ---------- 2. 確認 ---------- */
+  & .head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  & .head .h1 {
+    overflow-wrap: anywhere;
+  }
+  & .head .status {
+    margin-top: 6px;
+  }
+  & .rows > li {
+    padding: 12px 0;
+  }
+  & .rows > li > span:last-child {
+    text-align: right;
+  }
+  & .rows .val {
+    font-size: 1.125rem;
+  }
+  & .rows .val.lg {
+    font-size: 1.75rem;
+    line-height: 1.2;
+  }
+  & .options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 8px;
+  }
+  & .opt {
+    flex-direction: column;
+    gap: 2px;
+    min-height: 72px;
+    padding: 10px 16px;
+  }
+  & .opt small {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+  }
+  & .opt:not(.btn--primary) small {
+    color: var(--muted);
+  }
+}
+
+@keyframes p-resume-in-fwd {
+  from {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+}
+@keyframes p-resume-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-22px);
+  }
+}
