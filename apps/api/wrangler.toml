@@ -13,3 +13,11 @@ migrations_dir = "migrations"
 # PINのハッシュに混ぜる秘密の値は、ここに書かない:
 #   ローカル: apps/api/.dev.vars に PIN_PEPPER=... を書く(.dev.vars.example を参照)
 #   本番:     npx wrangler secret put PIN_PEPPER
+
+# 静的ファイル(apps/web の dist)を同じ Worker で配信する(Q13。同じオリジン)。
+# /api/* だけ Worker のコードで処理し、それ以外は静的ファイル。画面のURL(/records など)は index.html に戻す。
+# 先に `npm run build`(ルート)で dist を作る。
+[assets]
+directory = "../web/dist"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]

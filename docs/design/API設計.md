@@ -1,6 +1,9 @@
-# API設計(v0.5)
+# API設計(v0.8)
 
 > 対応要件: [要件定義書 v0.2](../requirements/自己研鑽タイマー_要件定義.md)。【要確認:Qxx】は未決事項。構成は [構成図](構成図.md)、テーブルは [DB設計](DB設計.md) を参照。
+> v0.8の変更(2026-12-03、集計・みんな・書き出しの実装): `GET /stats/summary` は今日の合計(`{ day, totalSec }`)、`GET /stats/trend?unit=day|week|month&offset=` は日(時間帯別)・週・月のグラフ、`GET /stats/insights?categoryId=` は直近30日の傾向を返す。`GET /users` は `{ users }`(自分が先頭、あとは五十音順。`weekSec`・`mainCategory` つき)。`GET /users/{nickname}/summary` は直近7日のカテゴリ別、`/tasks` はタスク一覧(メモ・時刻・内部IDなし)。`GET /export` は `Content-Disposition` つきのファイル(CSV は BOM つき)。集計の計算は `packages/core/src/stats.ts`。
+> v0.7の変更(2026-12-03、タスク・計測の実装): 状態を変える操作(start・pause・resume・end)は、本文の `opId` が同じ再送には、最初の結果をそのまま返す(`processed_ops`)。`sessionId`・`pauseId`・`newSessionId`・`taskId`(新規のとき)は、クライアントが作る。応答の形: start/pause/resume は `{ task, session }`、end は加えて `finish`、`GET /tasks` は `{ tasks }`、`GET /tasks/{id}` は `{ task, sessions }`。タスクの状態は `phase`(`in_progress` / `completed`)。`task` には画面用の集計(`totalSec`・`trimSec`・`pausedSession`・`nextNo` など)を含める。カテゴリの `POST` は、同名(全角半角・大小の違いを除く)があれば既存を200で返す。タスクの一覧は、いまはページ分けしない。
+> v0.6の変更(2026-12-03、認証の実装): 画面のために `GET /auth/nickname-available`(登録の1ステップ目で使えるか確認)と `GET /auth/lock`(ロック中か。存在しないニックネームと区別できない値だけ返す)を追加。`GET /users/{nickname}/icon` はトークンなし(`<img>` から読むため)。仮のPINのトークンは `PUT /me/pin` に加え、`GET /me` と `POST /auth/logout` も使える。PINは PBKDF2-SHA256(10,000回・塩つき)+ `PIN_PEPPER`。レート制限は D1 の `rate_limits`、ニックネームの一意は `users.nickname_key`(マイグレーション 0002)。
 > v0.5の変更(2026-12-02): タスクの詳細(title)を1〜50文字に(BR-14)。画面の言葉(回・途中・今回はここまで)との対応を注記。APIの形は変えない。
 > v0.4の変更: 別のタスクが中断中でも開始できる(Q17)。`GET /sessions/active` が、計測中1件と中断中の複数件を返す形に変更。
 > v0.3の変更: ログインを「ニックネーム+PIN」に変更(`/auth/register`・`/auth/login` の項目、`PUT /me/pin` を追加、ロックのルールを追加。招待コードは採用しない)。

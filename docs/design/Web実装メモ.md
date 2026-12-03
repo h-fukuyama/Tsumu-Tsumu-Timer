@@ -5,6 +5,9 @@
 
 ## 1. 状態
 
+- **API結合の進み具合**(2026-12-03): スライス1(基盤と認証)・2(カテゴリ・タスク・計測)・3(集計・みんな・書き出し)済み。API は `apps/api`(テスト 60件)、画面側は `data/apiRepository.ts`(分析と同期だけ「未実装」のエラー)。集計の計算は、サーバー側が `packages/core/src/stats.ts`、モックが `localRepository.ts` に同じものがある(数字を変えるときは両方)。`VITE_REPO=api` でビルドまたは起動すると、API につながる。既定(と E2E)は、モックのまま。
+- ローカルで確かめる: `apps/api/.dev.vars` に `PIN_PEPPER=…` を書く → `npm run db:migrate:local` → ルートで `VITE_REPO=api npm run build` → `npm run dev:api`(http://localhost:8787 に、画面と API が同じオリジンで出る)。
+
 - 14画面が動く(データは端末内のモック。localStorage のキー `tsumu:v1`)。型検査・ビルド・単体テスト(web 22件、core ほか18件)・E2E(119件)が通る。
 - 自動のアクセシビリティ検査(axe)は、13画面で serious・critical が0。**色のコントラストは、axe の対象外**にしてある(すりガラス・グローの背景で判定が不正確なため)。コントラストは、デザインレビューの目視で見た。
 - 未確認: iPhone 実機、実際の通信がある状態、ライトモード(作らない方針)。

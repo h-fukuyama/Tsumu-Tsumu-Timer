@@ -49,7 +49,9 @@ export type RepoErrorCode =
   | 'invalid_state' // 状態に合わない操作(例: 中断中ではないのに再開)
   | 'exceeds_measured' // 元の計測時間より長くはできません(BR-04, BR-11)
   | 'limit' // 1日の上限(分析)
-  | 'offline'; // この機能は通信が必要です
+  | 'offline' // この機能は通信が必要です(通信できなかった)
+  | 'rate_limited' // 操作が多すぎる(少し待つ)
+  | 'server'; // サーバーのエラー、未実装
 
 export class RepoError extends Error {
   constructor(

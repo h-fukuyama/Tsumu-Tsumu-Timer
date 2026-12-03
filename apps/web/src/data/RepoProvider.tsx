@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createApiRepository } from './apiRepository';
 import { createLocalRepository } from './localRepository';
 import type { Repository } from './repository';
 import type { SeedOptions } from './seed';
@@ -25,6 +26,8 @@ let defaultRepo: Repository | null = null;
 /** 既定の Repository(1つだけ作る)。URL の ?reset=1 などを読んで、読み込み後にURLから取り除く */
 export function getDefaultRepository(): Repository {
   if (defaultRepo) return defaultRepo;
+  // VITE_REPO=api のビルド・開発サーバーでは、APIにつなぐ(それ以外は、端末内のモック)
+  if (import.meta.env.VITE_REPO === 'api') return (defaultRepo = createApiRepository());
   let reset = false;
   const seed: SeedOptions = {};
   // テスト用のURLは、開発用(npm run dev)とE2E用ビルド(--mode e2e)だけで有効にする。
